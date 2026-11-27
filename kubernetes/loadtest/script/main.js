@@ -3,7 +3,7 @@
 //   customer.js  what a customer does      admin.js    what an admin does
 //   api.js       one function per endpoint gateway.js  how a request reaches a service
 //   config.js    the settings              data.js     what the users type
-// How to run it: kubernetes/loadtestguide.txt.
+// How to run it: kubernetes/loadtestguide.md.
 import http from 'k6/http';
 import { adminVisit } from './admin.js';
 import { getProduct, search } from './api.js';

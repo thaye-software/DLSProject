@@ -1,5 +1,5 @@
 # KEDA creates and runs the HPA keda-hpa-frontend for the frontend Deployment from this ScaledObject.
-# How to change the numbers: kubernetes/autoscalingguide.txt
+# How to change the numbers: kubernetes/autoscalingguide.md
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:

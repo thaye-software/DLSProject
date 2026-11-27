@@ -1,6 +1,6 @@
 # One run of the k6 load test. It calls the services inside the cluster and pushes its results to Prometheus,
 # where the "k6 load test" dashboard in Grafana reads them. A Job cannot be started twice:
-# delete it before the next run (kubernetes/loadtestguide.txt).
+# delete it before the next run (kubernetes/loadtestguide.md).
 apiVersion: batch/v1
 kind: Job
 metadata:

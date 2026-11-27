@@ -389,7 +389,7 @@
     },
     {
       "name": "2. Login (Supabase)",
-      "description": "Fill supabaseUrl, supabaseAnonKey and the email/password variables (current value only, never commit them). The admin account needs app_metadata.role = \"admin\" (see setupguide.txt).",
+      "description": "Fill supabaseUrl, supabaseAnonKey and the email/password variables (current value only, never commit them). The admin account needs app_metadata.role = \"admin\" (see setupguide.md).",
       "item": [
         {
           "name": "Login as customer",

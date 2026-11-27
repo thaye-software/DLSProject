@@ -58,8 +58,9 @@ To skip a service and its database, set its `START_*` to `false` in `.env` (`STA
 
 Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed.
 
-- First install (Windows): [`kubernetes/softwareToInstall.txt`](../kubernetes/softwareToInstall.txt). On macOS, turn on Kubernetes in Docker Desktop; it installs `kubectl`.
-- Step-by-step walkthrough with expected output: [`kubernetes/setupguide.txt`](../kubernetes/setupguide.txt).
+- First install (Windows): [`kubernetes/softwareToInstall.md`](../kubernetes/softwareToInstall.md). On macOS, turn on Kubernetes in Docker Desktop; it installs `kubectl`.
+- Step-by-step walkthrough with expected output: [`kubernetes/setupguide.md`](../kubernetes/setupguide.md).
+- Windows, one command: `.\kubernetes\start.ps1` starts Docker Desktop, applies everything below and turns on autoscaling ([`kubernetes/autoscalingguide.md`](../kubernetes/autoscalingguide.md)).
 
 Deploy everything, monitoring included, from the repo root:
 
@@ -88,20 +89,20 @@ kubectl rollout restart deployment/orders
 kubectl rollout restart deployment/auth deployment/catalog deployment/messaging deployment/notif deployment/orders deployment/payment deployment/search deployment/users
 ```
 
-- Deleting a pod in Lens also pulls the newest image, but every service runs one replica, so the service is down until the new pod is ready. Restart the Deployment instead.
+- Deleting a pod in Lens also pulls the newest image, but a service at one replica is down until the new pod is ready. Restart the Deployment instead.
 - A specific version or a rollback: edit the Deployment in Lens and change `:latest` to a commit SHA (CI tags every image `:latest` and `:<full commit SHA>`). This lives only in the cluster: the next `kubectl apply -k kubernetes` sets it back to `:latest`.
-- `gateway` and `frontend` use `dls/<name>:local` with `imagePullPolicy: Never`, so nothing is pulled. Build the image first (commands in [`kubernetes/setupguide.txt`](../kubernetes/setupguide.txt); the frontend needs its `--build-arg NEXT_PUBLIC_...` values), then restart.
+- `gateway` and `frontend` use `dls/<name>:local` with `imagePullPolicy: Never`, so nothing is pulled. Build the image first (commands in [`kubernetes/setupguide.md`](../kubernetes/setupguide.md); the frontend needs its `--build-arg NEXT_PUBLIC_...` values), then restart.
 - A restart only picks up what CI has pushed. If the service's workflow has not published since the last pull, the pods come back on the same image.
 
 Remove everything, including the stored data: `kubectl delete -k kubernetes`.
 
-Check the stack: on Windows paste [`kubernetes/verifykubernetes.txt`](../kubernetes/verifykubernetes.txt) into PowerShell (ends with `ALL OK`); on macOS check that `kubectl get pods -A` shows every pod `1/1 Running` and that `curl http://localhost:<NodePort>/health` returns `{"status":"ok"}`.
+Check the stack: on Windows paste [`kubernetes/verifykubernetes.md`](../kubernetes/verifykubernetes.md) into PowerShell (ends with `ALL OK`); on macOS check that `kubectl get pods -A` shows every pod `1/1 Running` and that `curl http://localhost:<NodePort>/health` returns `{"status":"ok"}`.
 
 ### Monitoring
 
 Included in `kubectl apply -k kubernetes`. Grafana is at http://localhost:30300 (admin / admin), dashboards in the folder DLS.
 
-- Logs: Promtail reads every pod's stdout and sends it to Loki. Dashboard Service logs. Details and queries: [`kubernetes/monitoringguide.txt`](../kubernetes/monitoringguide.txt).
+- Logs: Promtail reads every pod's stdout and sends it to Loki. Dashboard Service logs. Details and queries: [`kubernetes/monitoringguide.md`](../kubernetes/monitoringguide.md).
 - Load test results: k6 pushes them to Prometheus (http://localhost:30090). Dashboard k6 load test.
 
 ### Load test (k6)
@@ -120,7 +121,7 @@ kubectl apply -k kubernetes/loadtest
 kubectl logs -f job/k6-loadtest
 ```
 
-The run passes with p95 < 500 ms, p99 < 1 s and errors < 1%. What the users do, the dashboard and troubleshooting: [`kubernetes/loadtestguide.txt`](../kubernetes/loadtestguide.txt).
+The run passes with p95 < 500 ms, p99 < 1 s and errors < 1%. What the users do, the dashboard and troubleshooting: [`kubernetes/loadtestguide.md`](../kubernetes/loadtestguide.md).
 
 Resource usage: `kubectl top node`, `kubectl get hpa`.
 

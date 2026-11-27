@@ -1,4 +1,8 @@
-# Paste this whole file into PowerShell. Each line prints OK or FAIL. The last line is ALL OK only when every check passed.
+# Verify the cluster
+
+Paste the block into PowerShell. Each line prints OK or FAIL, and the last line is `ALL OK` when every check passed. It checks gateway's NodePort and health too, so build and apply the gateway first ([setupguide.md](setupguide.md#gateway-and-frontend)).
+
+```powershell
 $fail = 0
 if ((docker info --format '{{.ServerVersion}}' 2>$null)) { 'OK  Docker Desktop engine' } else { $fail++; 'FAIL  Docker Desktop engine' }
 if ((kubectl config current-context 2>$null) -eq 'docker-desktop') { 'OK  kubectl context docker-desktop' } else { $fail++; 'FAIL  kubectl context docker-desktop' }
@@ -19,3 +23,4 @@ foreach ($n in 'rabbitmq','catalog','catalog-db','orders','orders-db','payment',
 if ((kubectl get svc gateway -n default -o jsonpath='{.spec.type} {.spec.ports[0].nodePort}' 2>$null) -eq 'NodePort 30080') { 'OK  service gateway nodePort 30080' } else { $fail++; 'FAIL  service gateway nodePort 30080' }
 if ((curl.exe -s --max-time 5 'http://localhost:30080/health') -match '"status"\s*:\s*"ok"') { 'OK  gateway health http://localhost:30080/health' } else { $fail++; 'FAIL  gateway health http://localhost:30080/health' }
 if ($fail -eq 0) { 'ALL OK' } else { "NOT ALL OK  ($fail failed)" }
+```
