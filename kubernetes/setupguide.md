@@ -4,13 +4,13 @@ Docker Desktop's single-node cluster. Every app runs in fake mode, so no Supabas
 
 ## Start
 
+Open Docker Desktop and wait until Kubernetes is green, then:
+
 ```powershell
-.\kubernetes\start.ps1
+kubectl apply -k kubernetes
 ```
 
-The script starts Docker Desktop if it is closed and waits for the node. It runs `kubectl apply -k kubernetes` (services, databases, RabbitMQ, monitoring) and turns on autoscaling ([autoscalingguide.md](autoscalingguide.md)). Running it again is safe. If scripts are disabled, use `powershell -ExecutionPolicy Bypass -File kubernetes\start.ps1`.
-
-Without autoscaling: `kubectl apply -k kubernetes`. One service: `kubectl apply -f kubernetes/<folder>`. Remove everything, stored data included: `kubectl delete -k kubernetes`.
+This applies the services, databases, RabbitMQ, monitoring and autoscaling ([autoscalingguide.md](autoscalingguide.md)). One service: `kubectl apply -f kubernetes/<folder>`. Remove everything, stored data included: `kubectl delete -k kubernetes`.
 
 Each app pod waits for its database and RabbitMQ in an init container. It restarts until the services it calls answer, so the apply order does not matter. CI publishes the images to `ghcr.io/thaye-software/dlsproject-<service folder>:latest` on every push to dev or main, so nothing is built on your PC.
 

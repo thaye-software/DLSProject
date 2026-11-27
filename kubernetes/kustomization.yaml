@@ -4,7 +4,7 @@
 # database and RabbitMQ, and Kubernetes restarts a pod until the services it calls answer.
 # A new manifest file must be added here too.
 # The k6 load test is not part of this: it is a Job you start yourself, see kubernetes/loadtest.
-# Autoscaling is not part of this either: it needs KEDA installed first. kubernetes/start.ps1 does both, see kubernetes/autoscalingguide.md.
+# Autoscaling is included: each app has an hpa.yaml, and metrics-server feeds them. See kubernetes/autoscalingguide.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -18,10 +18,12 @@ resources:
   - catalog/catalog-db-pvc.yaml
   - catalog/catalog-db-service.yaml
   - catalog/deployment.yaml
+  - catalog/hpa.yaml
   - catalog/secret.yaml
   - catalog/service.yaml
   # orders
   - orders/deployment.yaml
+  - orders/hpa.yaml
   - orders/orders-db-deployment.yaml
   - orders/orders-db-networkpolicy.yaml
   - orders/orders-db-pvc.yaml
@@ -30,13 +32,16 @@ resources:
   - orders/service.yaml
   # payment
   - payment/deployment.yaml
+  - payment/hpa.yaml
   - payment/secret.yaml
   - payment/service.yaml
   # notif
   - notif/deployment.yaml
+  - notif/hpa.yaml
   - notif/service.yaml
   # search
   - search/deployment.yaml
+  - search/hpa.yaml
   - search/search-cache-deployment.yaml
   - search/search-cache-networkpolicy.yaml
   - search/search-cache-service.yaml
@@ -47,6 +52,7 @@ resources:
   - search/service.yaml
   # messaging
   - messaging/deployment.yaml
+  - messaging/hpa.yaml
   - messaging/messaging-db-deployment.yaml
   - messaging/messaging-db-networkpolicy.yaml
   - messaging/messaging-db-pvc.yaml
@@ -54,6 +60,7 @@ resources:
   - messaging/service.yaml
   # users
   - users/deployment.yaml
+  - users/hpa.yaml
   - users/secret.yaml
   - users/service.yaml
   - users/users-db-deployment.yaml
@@ -62,8 +69,11 @@ resources:
   - users/users-db-service.yaml
   # auth
   - auth/deployment.yaml
+  - auth/hpa.yaml
   - auth/secret.yaml
   - auth/service.yaml
+  # metrics-server (CPU and memory per pod, for the HPAs)
+  - metrics-server
   # monitoring
   - monitoring/grafana/dashboard-providers-configmap.yaml
   - monitoring/grafana/dashboards-configmap.yaml

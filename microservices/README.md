@@ -60,7 +60,7 @@ Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on
 
 - First install (Windows): [`kubernetes/softwareToInstall.md`](../kubernetes/softwareToInstall.md). On macOS, turn on Kubernetes in Docker Desktop; it installs `kubectl`.
 - Step-by-step walkthrough with expected output: [`kubernetes/setupguide.md`](../kubernetes/setupguide.md).
-- Windows, one command: `.\kubernetes\start.ps1` starts Docker Desktop, applies everything below and turns on autoscaling ([`kubernetes/autoscalingguide.md`](../kubernetes/autoscalingguide.md)).
+- Autoscaling: every app Deployment has an HPA on CPU and memory, applied with the rest. Numbers and tuning: [`kubernetes/autoscalingguide.md`](../kubernetes/autoscalingguide.md).
 
 Deploy everything, monitoring included, from the repo root:
 
