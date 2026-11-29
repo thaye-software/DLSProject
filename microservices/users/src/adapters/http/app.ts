@@ -32,15 +32,14 @@ export type AppDependencies = {
   removeAddress: (userId: string) => Promise<User | null>;
   uploadAvatar: (userId: string, contentType: string, bytes: Buffer) => Promise<UploadAvatarResult>;
   deleteAccount: (userId: string) => Promise<SoftDeleteResult>;
-  // Deleted users included, for Auth's role lookup.
+  // Deleted users included, for the gateway's account check.
   getUser: (userId: string) => Promise<User | null>;
   syncConfirmedEmail: (update: AuthUserUpdate) => Promise<SyncEmailResult>;
   internalJwtSecret: string;
   supabaseWebhookSecret: string;
 };
 
-// Services allowed to call /internal/users/*: Auth, for the gateway's forward-auth check.
-const INTERNAL_CALLERS = ["auth"] as const;
+const INTERNAL_CALLERS = ["gateway"] as const;
 const JSON_BODY_LIMIT = "16kb";
 // Supabase sends the whole auth.users row twice (record and old_record).
 const WEBHOOK_BODY_LIMIT = "64kb";

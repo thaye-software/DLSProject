@@ -78,7 +78,7 @@ describe("POST /webhooks/supabase/email-confirmed", () => {
 });
 
 describe("GET /internal/users/{user_id}", () => {
-  async function serviceJwt({ issuer = "auth", audience = "users", lifetimeS = 60 } = {}) {
+  async function serviceJwt({ issuer = "gateway", audience = "users", lifetimeS = 60 } = {}) {
     const now = Math.floor(Date.now() / 1000);
     return new SignJWT({})
       .setProtectedHeader({ alg: "HS256" })
@@ -92,7 +92,7 @@ describe("GET /internal/users/{user_id}", () => {
   const get = async (baseUrl: string, token: string, userId = USER_ID) =>
     fetch(`${baseUrl}/internal/users/${userId}`, { headers: { authorization: `Bearer ${token}` } });
 
-  it("answers role and deleted state to Auth", async () => {
+  it("answers role and deleted state to the gateway", async () => {
     const baseUrl = await serve({ getUser: async () => aUser({ role: "admin" }) });
 
     const response = await get(baseUrl, await serviceJwt());
@@ -111,7 +111,8 @@ describe("GET /internal/users/{user_id}", () => {
   });
 
   it.each([
-    { name: "another issuer", token: () => serviceJwt({ issuer: "gateway" }) },
+    { name: "the former auth issuer", token: () => serviceJwt({ issuer: "auth" }) },
+    { name: "another issuer", token: () => serviceJwt({ issuer: "orders" }) },
     { name: "another audience", token: () => serviceJwt({ audience: "orders" }) },
     { name: "a token living longer than 60 s", token: () => serviceJwt({ lifetimeS: 3600 }) },
     { name: "no token", token: async () => "" },
