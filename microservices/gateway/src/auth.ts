@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { z } from "zod";
 
-export type Identity = { userId: string; email: string; role: "admin" | "customer" };
+export type Identity = { userId: string; email: string };
 export type VerifyToken = (token: string) => Promise<Identity>;
 
 export class InvalidTokenError extends Error {}
@@ -11,7 +11,6 @@ const AUDIENCE = "authenticated";
 const claimsSchema = z.object({
   sub: z.uuid(),
   email: z.string().min(1),
-  app_metadata: z.object({ role: z.unknown().optional() }).optional(),
 });
 
 export function createTokenVerifier(options: {
@@ -36,9 +35,7 @@ export function createTokenVerifier(options: {
         ({ payload } = await jwtVerify(token, jwks, { ...verifyOptions, algorithms: ["ES256", "RS256"] }));
       }
       const claims = claimsSchema.parse(payload);
-      // Role comes only from app_metadata (server-controlled); user_metadata is user-editable.
-      const role = claims.app_metadata?.role === "admin" ? "admin" : "customer";
-      return { userId: claims.sub, email: claims.email, role };
+      return { userId: claims.sub, email: claims.email };
     } catch (cause) {
       throw new InvalidTokenError("Invalid token", { cause });
     }

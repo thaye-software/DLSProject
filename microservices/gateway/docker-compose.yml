@@ -2,7 +2,7 @@ services:
   gateway:
     profiles: ["${START_GATEWAY:-true}"]
     build: .
-    # Needs SUPABASE_URL: cp .env.example .env (see README.md)
+    # Needs SUPABASE_URL and INTERNAL_JWT_SECRET: cp .env.example .env (see README.md)
     env_file:
       - path: ./.env
         required: false
@@ -13,6 +13,7 @@ services:
       SEARCH_URL: http://search:3003
       MESSAGING_URL: http://messaging:3004
       NOTIF_URL: http://notif:3007
+      USERS_URL: http://users:3005
       CORS_ORIGINS: http://localhost:3100
     # Lets containers reach a local Supabase on the host (Docker Desktop has this built in; Linux needs it).
     extra_hosts:
