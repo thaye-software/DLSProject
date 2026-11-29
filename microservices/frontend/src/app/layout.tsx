@@ -116,6 +116,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   
   const hideRootShell =
     pathname === "/login" ||
+    pathname === "/signup" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/login/");
 

@@ -15,6 +15,10 @@ export class GatewayError extends Error {
   }
 }
 
+export function isProblem(e: unknown, code: string): e is GatewayError {
+  return e instanceof GatewayError && e.problem?.type === `https://limitedwatches.dk/problems/${code}`;
+}
+
 export async function gatewayFetch<T>(
   path: string,
   init: {
@@ -68,6 +72,7 @@ export async function withLoginRedirect<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (e) {
     if (e instanceof GatewayError && e.status === 401) redirect("/login");
+    if (isProblem(e, "profile_required")) redirect("/welcome");
     throw e;
   }
 }

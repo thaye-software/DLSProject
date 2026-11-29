@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { loadMyProfile } from "@/app/actions/profile";
 import type { User } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -35,10 +36,9 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       }
 
       setUser(currentUser);
-      setUsername(currentUser.user_metadata?.display_name ?? null);
-
-
-      setRole(currentUser.app_metadata?.role === "admin" ? "admin" : "customer");
+      const profile = await loadMyProfile();
+      setUsername(profile?.username ?? null);
+      setRole(profile?.role ?? null);
     } catch (error) {
       console.error("Error fetching user data:", error);
     }
