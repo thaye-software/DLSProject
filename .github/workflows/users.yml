@@ -1,4 +1,4 @@
-# users pipeline: test ──► security-scan ──► publish (pushes to dev/main only).
+# users pipeline: test ──► security-scan ──► publish (pushes to dev/main, or a manual run).
 #                 test = typecheck + build, then unit, integration and system tests in parallel (execute-tests.yml).
 # Runs only when users (or a stage it uses) changes, so users ships independently.
 name: users
@@ -25,6 +25,7 @@ on:
       - ".github/workflows/security-scan.yml"
       - ".github/workflows/publish-image.yml"
       - "microservices/scripts/zap/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -47,7 +48,7 @@ jobs:
 
   publish:
     needs: [test, security-scan]
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     permissions:
       contents: read
       packages: write

@@ -15,6 +15,16 @@ on:
         description: Folder under microservices/
         required: true
         type: string
+      integration-tests:
+        description: Run npm run test:integration (the gateway and the frontend have none)
+        required: false
+        type: boolean
+        default: true
+      system-tests:
+        description: Run the whole-stack journeys in microservices/system-tests (the frontend is not part of them)
+        required: false
+        type: boolean
+        default: true
     secrets:
       # Optional: the Stripe and Resend integration tests skip themselves when these are missing.
       STRIPE_SECRET_KEY:
@@ -84,6 +94,7 @@ jobs:
   integration-tests:
     name: Integration tests (${{ inputs.service }})
     needs: typecheck-build
+    if: ${{ inputs.integration-tests }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -114,4 +125,5 @@ jobs:
 
   system-tests:
     needs: typecheck-build
+    if: ${{ inputs.system-tests }}
     uses: ./.github/workflows/system-tests.yml

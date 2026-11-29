@@ -12,6 +12,11 @@ on:
         description: Folder under microservices/
         required: true
         type: string
+      build-args:
+        description: Docker build args, one NAME=value per line (the frontend bakes its public NEXT_PUBLIC_* values in)
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -48,6 +53,7 @@ jobs:
         with:
           context: microservices/${{ inputs.service }}
           push: true
+          build-args: ${{ inputs.build-args }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ inputs.service }}
