@@ -26,7 +26,7 @@ Every pod should be Running and ready. A scaled-up service has several pods. The
 | What | Where |
 |---|---|
 | Gateway, frontend | http://localhost:30080, http://localhost:30100 |
-| Auth, Users | localhost:30001, localhost:30005 |
+| Users | localhost:30005 |
 | Grafana, Prometheus | http://localhost:30300, http://localhost:30090 ([monitoringguide.md](monitoringguide.md)) |
 | Other services | `kubectl port-forward svc/<name> <port>`: orders 3000, catalog 3002, search 3003, messaging 3004, payment 3006, notif 3007. Each has `/health` |
 | RabbitMQ UI | `kubectl port-forward svc/rabbitmq 15672`, then http://localhost:15672, guest / guest |
@@ -45,7 +45,7 @@ To get the newest image, run `kubectl rollout restart deployment/<name>`. The [m
 
 ## Gateway and frontend
 
-They use local images, so `kubectl apply -k kubernetes` leaves them out. Put your Supabase URL and JWT secret in `kubernetes/gateway/secret.yaml` first. It holds placeholders in git, and real values must never be committed.
+They use local images, so `kubectl apply -k kubernetes` leaves them out. Put your Supabase URL in `kubernetes/gateway/secret.yaml` first. Its `INTERNAL_JWT_SECRET` must match the one in `kubernetes/users/secret.yaml`, because the gateway uses it to ask Users for each user's role. It holds placeholders in git, and real values must never be committed.
 
 ```powershell
 docker build -t dls/gateway:local microservices/gateway
@@ -56,10 +56,10 @@ kubectl apply -f kubernetes/frontend
 
 The frontend's build args are in [microservices/frontend/README.md](../microservices/frontend/README.md). Without a token, `curl.exe -i http://localhost:30080/orders` returns 401.
 
-To make a user admin, run this in the Supabase SQL editor, then log in again:
+The role lives in Users. To make a user admin, run this. The gateway picks it up within 30 seconds:
 
-```sql
-update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = 'user@example.com';
+```powershell
+kubectl exec deploy/users-db -- psql -U users -d users -c "update users set role = 'admin' where email = 'user@example.com';"
 ```
 
 ## What runs
@@ -74,23 +74,16 @@ update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}
 | search | search-db (MongoDB), search-cache (Redis) | Read model built from catalog events. Redis has no disk |
 | messaging | messaging-db (MongoDB) | Calls catalog. Supabase Realtime is off, so chat works over HTTP only |
 | users | users-db (Postgres) | Fake identity provider, so avatars get a made-up URL |
-| auth | | Fake token verifier, which accepts `Bearer fake:<user id>` unchecked. Only for this local cluster |
 
 `kubectl logs deployment/<name>` starts with a line like `payment listening on port 3006 (payment provider: fake)`.
 
 ## Try a sign-in
 
-```powershell
-curl.exe -i -H "Authorization: Bearer fake:11111111-1111-4111-8111-111111111111" -H "X-Forwarded-Method: GET" -H "X-Forwarded-Uri: /users/me" http://localhost:30001/verify
-```
-
-The first time it returns 403 with `"code":"profile_required"`. Create the profile:
+Sign up at http://localhost:30100/signup and confirm the email. On the first login the frontend creates your profile in Users through the gateway (`POST /users`). Until then every protected route answers 403 `profile_required`. Check that the profile exists:
 
 ```powershell
-Invoke-RestMethod -Method Post http://localhost:30005/users -ContentType application/json -Headers @{ 'X-User-Id' = '11111111-1111-4111-8111-111111111111'; 'X-User-Email' = '11111111-1111-4111-8111-111111111111@fake.invalid' } -Body '{"username":"k8s_check"}'
+kubectl exec deploy/users-db -- psql -U users -d users -c "select username, email, role from users;"
 ```
-
-Run the first command again. It now returns 200 with `X-User-Role: customer`.
 
 ## NetworkPolicies
 

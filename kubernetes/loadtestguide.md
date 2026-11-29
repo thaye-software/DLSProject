@@ -2,7 +2,7 @@
 
 Start once the services ([setupguide.md](setupguide.md)) and the monitoring ([monitoringguide.md](monitoringguide.md)) are running. k6 runs as a Job in the cluster. Its virtual users use the site as customers and admins do, with pauses between their actions. Every 5 seconds it pushes its results to Prometheus, and Grafana shows them.
 
-Only run it against services in fake mode, which is how the cluster runs them. It signs up users and sends contact mails, so never point it at real Supabase, Stripe or Resend accounts. The test stops before it starts if Auth does not accept a fake token.
+Only run it against services in fake mode, which is how the cluster runs them. It signs up users and sends contact mails, so never point it at real Supabase, Stripe or Resend accounts.
 
 ## Run
 
@@ -40,7 +40,7 @@ Open http://localhost:30300, Dashboards, DLS, k6 load test. It updates every 5 s
 
 ## What the users do
 
-Every request that needs a login first asks Auth (`GET /verify`), as the gateway does, and then calls the service directly with the X-User-* headers. The gateway itself is not in the path.
+Requests go straight to the services with the X-User-* headers, as the gateway forwards them after checking a login. The gateway itself is not in the path, because it only accepts tokens from the real Supabase project.
 
 A customer signs up once (`GET /users/username-available`, `POST /users`). Each visit is 1 to 3 of these journeys, followed by 10 to 30 seconds away:
 
@@ -76,7 +76,6 @@ k6 run -e CUSTOMER_VUS=2 -e ADMIN_VUS=1 -e RAMP_UP=5s -e DURATION=30s -e RAMP_DO
 ## If something is wrong
 
 - **"\<service> is not healthy".** That service is not ready yet. Wait until `kubectl get pods` shows every pod ready.
-- **"Auth refused a fake token".** Auth does not run with `TOKEN_VERIFIER=fake`.
 - **Repeated errors about sending time series.** Prometheus is not reachable. The test still runs. Check `kubectl -n monitoring logs deployment/prometheus`.
 - **"No data" in Grafana.** Make the time range cover the run, and check that **Test run** shows a start time.
 - **"field is immutable".** The previous Job is still there. Run the delete command first.

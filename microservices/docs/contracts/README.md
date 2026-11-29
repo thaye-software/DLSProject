@@ -150,8 +150,7 @@ Notif only sends the emails the monolith sends today: the order confirmation (fr
 | Billing address | `PUT /users/me/address`, `DELETE /users/me/address` | Users | Public, via gateway, user JWT |
 | Avatar | `PUT /users/me/avatar` (raw JPEG/PNG, at most 5 MB) | Users | Public, via gateway, user JWT. Users uploads it to Supabase Storage |
 | Delete account | `DELETE /users/me` | Users | Public, via gateway, user JWT. Publishes `user_deleted` |
-| Role lookup | `GET /internal/users/{user_id}` | Users | Internal, service JWT (`iss` auth) |
-| Forward-auth check | `GET /verify` (`Authorization`, `X-Forwarded-Method`, `X-Forwarded-Uri`) | Auth | Internal, called by the gateway before every protected request; answers the user headers |
+| Role lookup | `GET /internal/users/{user_id}` | Users | Internal, called by the gateway before every protected request, service JWT (`iss` gateway) |
 | Product summary | `GET /products/{product_id}` | Catalog | Public, and internal for Messaging, Editorial and Auctions |
 | Contact form | `POST /contact` | Notif | Public, via gateway, no login (as in the monolith) |
 | Search products | `GET /search` | Search | Public, via gateway, no login |
@@ -165,16 +164,14 @@ How identity and auth work across the gateway:
 
 - **Gateway → services:** the gateway forwards `X-User-Id`, `X-User-Role` (`admin` or `customer`, the monolith's `users.role`), `X-User-Email` and `traceparent`. Services accept these headers only from the gateway.
 
-- **Gateway → Auth (forward-auth):** Supabase issues the user JWTs (login and refresh go from the frontend straight to Supabase Auth). The gateway doesn't check them itself. For every route except the public ones (`GET /search`, `GET /products/{id}`, `GET /users/username-available`, `POST /contact` and the webhooks), it sends the request's `Authorization` header, method and URI to Auth's `GET /verify`, as nginx `auth_request` or Traefik `ForwardAuth` do. It then:
-  - drops any `X-User-*` header the client sent;
-  - on `200`, copies Auth's `X-User-Id`, `X-User-Email` and `X-User-Role` onto the upstream request;
-  - on any other status, returns Auth's problem+json to the client.
+- **All request auth is in the gateway:** Supabase issues the user JWTs (signup, login and refresh go from the frontend straight to Supabase Auth). The gateway drops any `X-User-*` header the client sent. On routes with a required login, and on routes with an optional login when a token is sent, it then checks the request. Public routes (`GET /users/username-available`, `POST /contact` and the webhooks) skip the check.
 
-- **What Auth checks:**
-  - **The token:** Auth verifies the Supabase access token with the project's signing keys (its JWKS, cached by Auth; or the legacy HS256 secret). It checks `iss` (`<SUPABASE_URL>/auth/v1`), `aud` `authenticated`, `exp`, and `role` `authenticated`, which rejects anon and service-role keys.
-  - **The role:** as in the monolith, the role is not in the JWT. It is `users.role` in Users, which Auth gets from `GET /internal/users/{user_id}` (service JWT, `iss` = `auth`, `aud` = `users`) and caches for 30 s. A role change or deletion therefore takes up to 30 s to apply.
-  - **Deleted accounts:** a user with `deleted: true` gets `401`, even though their JWT stays valid until it expires.
-  - **No profile yet:** a user who signed up with Supabase but has no profile (404) may only call `POST /users`; anything else gets `403 profile_required`.
+- **What the gateway checks:**
+  - **The token:** the gateway verifies the Supabase access token with the project's signing keys (its JWKS, cached; or the legacy HS256 secret). It checks `iss` (`<SUPABASE_URL>/auth/v1`), `aud` `authenticated` and `exp`. A bad token gets `401 unauthorized`.
+  - **The role:** as in the monolith, the role is not in the JWT. It is `users.role` in Users, which the gateway gets from `GET /internal/users/{user_id}` (service JWT, `iss` = `gateway`, `aud` = `users`) and caches for 30 s. A role change or deletion therefore takes up to 30 s to apply. If Users does not answer and nothing is cached, the gateway answers `503 users_unavailable`.
+  - **Deleted accounts:** a user with `deleted: true` gets `401 account_deleted`, even though their JWT stays valid until it expires.
+  - **No profile yet:** a user who signed up with Supabase but has no profile (404) may only call `POST /users`, and is forwarded as `customer`. Anything else on a route with a required login gets `403 profile_required`; on a route with an optional login the request goes on without user headers. The frontend creates the profile on the first login after signup.
+  - **On success** the gateway forwards `X-User-Id`, `X-User-Email` (the token's email) and `X-User-Role` (from Users).
 
 - **Service → service:** calls go to `/internal/*` paths with a service JWT. The gateway does not route `/internal/*`.
 

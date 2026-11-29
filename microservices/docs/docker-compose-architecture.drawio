@@ -16,10 +16,6 @@
         <mxCell id="rabbitmq" value="&lt;b&gt;rabbitmq&lt;/b&gt;&lt;br&gt;RabbitMQ 4 · AMQP :5672 · management UI :15672" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="net-default">
           <mxGeometry x="40" y="50" width="1540" height="60" as="geometry" />
         </mxCell>
-
-        <mxCell id="svc-auth" value="&lt;b&gt;auth&lt;/b&gt;&lt;br&gt;:3001" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="net-default">
-          <mxGeometry x="40" y="190" width="140" height="70" as="geometry" />
-        </mxCell>
         <mxCell id="svc-users" value="&lt;b&gt;users&lt;/b&gt;&lt;br&gt;:3005" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="net-default">
           <mxGeometry x="240" y="190" width="140" height="70" as="geometry" />
         </mxCell>
@@ -78,10 +74,6 @@
         </mxCell>
         <mxCell id="cache-search" value="&lt;b&gt;search-cache&lt;/b&gt;&lt;br&gt;Redis&lt;br&gt;:6380" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="net-search-data">
           <mxGeometry x="145" y="35" width="120" height="90" as="geometry" />
-        </mxCell>
-
-        <mxCell id="http-auth-users" value="HTTP" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#1f4e79;fontSize=11;labelBackgroundColor=#f5f5f5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="svc-auth" target="svc-users">
-          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="http-payment-orders" value="HTTP" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#1f4e79;fontSize=11;labelBackgroundColor=#f5f5f5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="svc-payment" target="svc-orders">
           <mxGeometry relative="1" as="geometry" />
@@ -164,7 +156,7 @@
         <mxCell id="legend-port-text" value="&lt;b&gt;:port&lt;/b&gt; = port published on localhost" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;" vertex="1" parent="1">
           <mxGeometry x="1420" y="595" width="260" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="legend-note" value="Each service and its datastore sit behind a compose profile, so START_CATALOG=false (and so on) switches them off. auth, payment and notif have no datastore. The API Gateway, Editorial and Auctions are not in this compose setup." style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+        <mxCell id="legend-note" value="Each service and its datastore sit behind a compose profile, so START_CATALOG=false (and so on) switches them off. payment and notif have no datastore. The API Gateway, Editorial and Auctions are not in this compose setup." style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
           <mxGeometry x="40" y="625" width="1640" height="20" as="geometry" />
         </mxCell>
       </root>
