@@ -24,10 +24,10 @@ async function paidOrder(customer: Customer, productId: string): Promise<string>
 }
 
 function changeStatus(by: Customer, orderId: string, status: string) {
-  return by.api.call("orders", "PATCH", `/orders/${orderId}/status`, { body: { status } });
+  return by.api.call("PATCH", `/orders/${orderId}/status`, { body: { status } });
 }
 
-describe("fulfilling an order (admin via Auth/Users role → Orders → Catalog)", () => {
+describe("fulfilling an order (admin via the gateway's Users role → Orders → Catalog)", () => {
   it("ships and delivers a paid order, and puts a returned watch back on sale", async () => {
     const customer = await signUp();
     const watch = await seedProduct();
@@ -40,7 +40,7 @@ describe("fulfilling an order (admin via Auth/Users role → Orders → Catalog)
       expect(response.body.status).toBe(status);
     }
 
-    expect((await customer.api.call("orders", "GET", `/orders/${orderId}`)).body.status).toBe("RETURNED");
+    expect((await customer.api.call("GET", `/orders/${orderId}`)).body.status).toBe("RETURNED");
     await vi.waitFor(async () => expect(await availabilityOf(watch.productId)).toBe("available"), { timeout: 20_000 });
   });
 
@@ -51,7 +51,7 @@ describe("fulfilling an order (admin via Auth/Users role → Orders → Catalog)
     const response = await changeStatus(customer, orderId, "SHIPPED");
 
     expect(response.status).toBe(403);
-    expect((await customer.api.call("orders", "GET", `/orders/${orderId}`)).body.status).toBe("PENDING");
+    expect((await customer.api.call("GET", `/orders/${orderId}`)).body.status).toBe("PENDING");
   });
 
   it("refuses to ship an order that was never paid with 409", async () => {
@@ -67,8 +67,8 @@ describe("fulfilling an order (admin via Auth/Users role → Orders → Catalog)
     const owner = await signUp();
     const order = await placeOrder(owner, [(await seedProduct()).productId]);
 
-    const asAdmin = await admin.api.call("orders", "GET", `/orders/${order.order_id}`);
-    const asStranger = await (await signUp()).api.call("orders", "GET", `/orders/${order.order_id}`);
+    const asAdmin = await admin.api.call("GET", `/orders/${order.order_id}`);
+    const asStranger = await (await signUp()).api.call("GET", `/orders/${order.order_id}`);
 
     expect(asAdmin.status).toBe(200);
     expect(asAdmin.body.customer_email).toBe(owner.email);

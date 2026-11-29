@@ -43,7 +43,7 @@ async function listInSearch(watch: SeededProduct): Promise<void> {
 
 async function searchFor(name: string, availability: string[]): Promise<{ product_id: string; availability: string }[]> {
   const query = new URLSearchParams([["q", name], ...availability.map((value) => ["availability", value])]);
-  const response = await publicCall("search", "GET", `/search?${query}`);
+  const response = await publicCall("GET", `/search?${query}`);
   expect(response.status).toBe(200);
   return response.body.items;
 }
@@ -66,7 +66,7 @@ describe("search read model (Catalog → Search)", () => {
     });
     expect(await searchFor(watch.name, ["available"])).toEqual([]);
 
-    await customer.api.call("orders", "POST", `/orders/${order.order_id}/cancel`);
+    await customer.api.call("POST", `/orders/${order.order_id}/cancel`);
 
     await vi.waitFor(async () => expect(await searchFor(watch.name, ["available"])).toEqual([expect.objectContaining({ product_id: watch.productId, availability: "available" })]), {
       timeout: 20_000,
@@ -75,7 +75,7 @@ describe("search read model (Catalog → Search)", () => {
   });
 
   it("rejects hidden as a search filter with 422", async () => {
-    const response = await publicCall("search", "GET", "/search?availability=hidden");
+    const response = await publicCall("GET", "/search?availability=hidden");
 
     expect(response.status).toBe(422);
     expect(response.body.type).toBe("https://limitedwatches.dk/problems/validation_error");
