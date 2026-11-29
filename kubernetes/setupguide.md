@@ -57,6 +57,27 @@ The role lives in Users. To make a user admin, run this. The gateway picks it up
 kubectl exec deploy/users-db -- psql -U users -d users -c "update users set role = 'admin' where email = 'user@example.com';"
 ```
 
+### Test admin for manual testing
+
+A confirmed account in the dev Supabase project (the one in `kubernetes/gateway/secret.yaml`), only for clicking through the cluster by hand:
+
+| Email | Password | Username |
+|---|---|---|
+| `testadmin@example.com` | `Abcd1234_` | `testadmin` |
+
+Supabase only knows the login. The profile and the admin role live in your cluster's users-db, so on a new cluster (or after `kubectl delete -k kubernetes`):
+
+1. Log in at http://localhost:30100/login. The first login creates the profile as a customer.
+2. Make it admin:
+
+   ```powershell
+   kubectl exec deploy/users-db -- psql -U users -d users -c "update users set role = 'admin' where email = 'testadmin@example.com';"
+   ```
+
+3. Wait up to 30 seconds (the gateway caches the role), then reload.
+
+The repository is public, so anyone can log in with this account. It has no rights in Supabase itself, and it is admin only in clusters where someone ran step 2. Don't give it real data.
+
 ## What runs
 
 | Deployment | Store | Notes |
