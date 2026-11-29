@@ -67,6 +67,15 @@ resources:
   - users/users-db-networkpolicy.yaml
   - users/users-db-pvc.yaml
   - users/users-db-service.yaml
+  # gateway (the only way in: NodePort 30080)
+  - gateway/deployment.yaml
+  - gateway/hpa.yaml
+  - gateway/secret.yaml
+  - gateway/service.yaml
+  # frontend (NodePort 30100)
+  - frontend/deployment.yaml
+  - frontend/hpa.yaml
+  - frontend/service.yaml
   # metrics-server (CPU and memory per pod, for the HPAs)
   - metrics-server
   # monitoring

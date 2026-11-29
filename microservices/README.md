@@ -85,12 +85,12 @@ In Lens: Workloads → Deployments, select one or more services, ⋮ → **Resta
 
 ```bash
 kubectl rollout restart deployment/orders
-kubectl rollout restart deployment/catalog deployment/messaging deployment/notif deployment/orders deployment/payment deployment/search deployment/users
+kubectl rollout restart deployment/catalog deployment/frontend deployment/gateway deployment/messaging deployment/notif deployment/orders deployment/payment deployment/search deployment/users
 ```
 
 - Deleting a pod in Lens also pulls the newest image, but a service at one replica is down until the new pod is ready. Restart the Deployment instead.
 - A specific version or a rollback: edit the Deployment in Lens and change `:latest` to a commit SHA (CI tags every image `:latest` and `:<full commit SHA>`). This lives only in the cluster: the next `kubectl apply -k kubernetes` sets it back to `:latest`.
-- `gateway` and `frontend` use `dls/<name>:local` with `imagePullPolicy: Never`, so nothing is pulled. Build the image first (commands in [`kubernetes/setupguide.md`](../kubernetes/setupguide.md); the frontend needs its `--build-arg NEXT_PUBLIC_...` values), then restart.
+- The frontend's `NEXT_PUBLIC_*` values are baked into its image at build time, from the repository's Actions variables ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#gateway-and-frontend)). Changing one needs a new frontend workflow run, not only a restart.
 - A restart only picks up what CI has pushed. If the service's workflow has not published since the last pull, the pods come back on the same image.
 
 Remove everything, including the stored data: `kubectl delete -k kubernetes`.

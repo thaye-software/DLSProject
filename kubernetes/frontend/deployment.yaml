@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: dls/frontend:local
-          imagePullPolicy: Never
+          image: ghcr.io/thaye-software/dlsproject-frontend:latest
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 3100

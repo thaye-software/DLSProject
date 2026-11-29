@@ -45,16 +45,11 @@ To get the newest image, run `kubectl rollout restart deployment/<name>`. The [m
 
 ## Gateway and frontend
 
-They use local images, so `kubectl apply -k kubernetes` leaves them out. Put your Supabase URL in `kubernetes/gateway/secret.yaml` first. Its `INTERNAL_JWT_SECRET` must match the one in `kubernetes/users/secret.yaml`, because the gateway uses it to ask Users for each user's role. It holds placeholders in git, and real values must never be committed.
+Both come from GHCR like the other services (`dlsproject-gateway`, `dlsproject-frontend`), so `kubectl apply -k kubernetes` starts them too. Put your Supabase URL in `kubernetes/gateway/secret.yaml` first. Its `INTERNAL_JWT_SECRET` must match the one in `kubernetes/users/secret.yaml`, because the gateway uses it to ask Users for each user's role. It holds placeholders in git, and real values must never be committed.
 
-```powershell
-docker build -t dls/gateway:local microservices/gateway
-kubectl apply -f kubernetes/gateway
-docker build -t dls/frontend:local --build-arg NEXT_PUBLIC_BASE_URL=http://localhost:30100 --build-arg NEXT_PUBLIC_SUPABASE_URL=... microservices/frontend
-kubectl apply -f kubernetes/frontend
-```
+The frontend image has its `NEXT_PUBLIC_*` values baked in when CI builds it. They come from the repository's Actions variables (Settings, Secrets and variables, Actions, Variables): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` and `NEXT_PUBLIC_BASE_URL` (default `http://localhost:30100`). Use the same Supabase project as the gateway's `SUPABASE_URL`. After changing a variable, run the frontend workflow again.
 
-The frontend's build args are in [microservices/frontend/README.md](../microservices/frontend/README.md). Without a token, `curl.exe -i http://localhost:30080/orders` returns 401.
+Without a token, `curl.exe -i http://localhost:30080/orders` returns 401.
 
 The role lives in Users. To make a user admin, run this. The gateway picks it up within 30 seconds:
 

@@ -9,8 +9,6 @@ HorizontalPodAutoscaler (kubernetes/<service>/hpa.yaml) --> sets the Deployment'
 
 The nine app Deployments scale: gateway, search, catalog, orders, users, messaging, payment, notif and frontend. They are safe to run as several pods. Their RabbitMQ queues are shared, so each message goes to one pod, and the outbox relays and Orders' expiry sweeper use `SKIP LOCKED`. The databases, search-cache, rabbitmq and the monitoring stay at one pod. Each database has one ReadWriteOnce volume, and a second Postgres or MongoDB pod would not replicate the first.
 
-gateway and frontend are not in `kubernetes/kustomization.yaml`, because they use local images. Their HPA comes with `kubectl apply -f kubernetes/gateway` and `kubectl apply -f kubernetes/frontend` ([setupguide.md](setupguide.md#gateway-and-frontend)).
-
 metrics-server is the unchanged v0.9.1 release manifest (`kubernetes/metrics-server/components.yaml`). Its kustomization adds `--kubelet-insecure-tls`, because Docker Desktop's kubelet has a self-signed certificate. Only do that in a local cluster.
 
 ## The numbers
