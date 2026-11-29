@@ -1,6 +1,6 @@
 # Kubernetes setup
 
-Docker Desktop's single-node cluster. Every app runs in fake mode, so no Supabase, Stripe or Resend account is needed. Run the commands in PowerShell from the repo root. First install: [softwareToInstall.md](softwareToInstall.md).
+Docker Desktop's single-node cluster. By default every app runs in fake mode, so no Stripe or Resend account is needed, and Supabase is only used for sign-in. To use real Stripe and Supabase, see [Real Stripe and Supabase](#real-stripe-and-supabase). Run the commands in PowerShell from the repo root. First install: [softwareToInstall.md](softwareToInstall.md).
 
 ## Start
 
@@ -92,6 +92,34 @@ The repository is public, so anyone can log in with this account. It has no righ
 | users | users-db (Postgres) | Fake identity provider, so avatars get a made-up URL |
 
 `kubectl logs deployment/<name>` starts with a line like `payment listening on port 3006 (payment provider: fake)`.
+
+## Real Stripe and Supabase
+
+`kubernetes-real-providers` (next to this folder) is the same cluster with real providers. Notif keeps its fake mailer.
+
+| Deployment | Provider | Used for |
+|---|---|---|
+| payment | Stripe, test mode | PaymentIntents and refunds; Stripe reports the result to `/webhooks/stripe` |
+| users | Supabase Auth admin, Supabase Storage | Deletes the login of a deleted account; avatars in the `avatars` bucket |
+| messaging | Supabase Realtime | Broadcasts each new chat message to the browsers in the conversation |
+
+The keys stay out of git, because the repository is public. Copy `kubernetes-real-providers/providers.env.example` to `providers.env` in the same folder (gitignored), fill it in, then:
+
+```powershell
+kubectl apply -k kubernetes-real-providers
+```
+
+Stripe can't call localhost, so its webhooks need the Stripe CLI running while you test. It prints the `whsec_...` that goes into `STRIPE_WEBHOOK_SECRET`; the secret stays the same between runs:
+
+```powershell
+stripe listen --api-key <STRIPE_SECRET_KEY> --forward-to localhost:30080/webhooks/stripe
+```
+
+Without it a payment succeeds at Stripe, but the order stays RESERVED until it expires. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+
+Supabase's email-confirmed webhook can't reach the cluster either. It only copies a changed email address into Users, so the cluster works without it.
+
+Back to fake providers with `kubectl apply -k kubernetes`. Run the verify script and the k6 load test only on that one: the load test creates PaymentIntents and would send them all to Stripe.
 
 ## Try a sign-in
 
