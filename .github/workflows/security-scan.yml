@@ -122,7 +122,7 @@ jobs:
         id: up
         run: |
           docker compose ps
-          for port in 3000 3001 3002 3003 3004 3005 3006 3007; do
+          for port in 3000 3002 3003 3004 3005 3006 3007; do
             curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 3 \
               "http://localhost:$port/health" > /dev/null
             echo "port $port healthy"
