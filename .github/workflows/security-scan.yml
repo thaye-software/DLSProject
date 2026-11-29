@@ -39,6 +39,10 @@ jobs:
         working-directory: microservices
     env:
       SERVICE: ${{ inputs.service }}
+      # ZAP runs with --network=host. Without a fixed port it picks a random one in 32768-61000, the range
+      # Linux also hands out to the services' outgoing connections, and now and then one of those holds it:
+      # ZAP then fails with "Address already in use". 8090 is used by nothing in the stack.
+      ZAP_PORT: "8090"
       # Lowest ZAP risk that fails the gate: 3 High, 2 Medium, 1 Low, 0 Informational.
       ZAP_FAIL_RISK: "2"
       # Every service in the compose files sits behind profiles: ["${START_X:-true}"].
@@ -137,6 +141,7 @@ jobs:
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: http://localhost:${{ steps.cfg.outputs.port }}
+          cmd_options: -P ${{ env.ZAP_PORT }}
           allow_issue_writing: false
           artifact_name: zap_baseline_${{ inputs.service }}
 
@@ -210,6 +215,7 @@ jobs:
         with:
           target: /zap/wrk/.zap/${{ inputs.service }}.json
           format: openapi
+          cmd_options: -P ${{ env.ZAP_PORT }}
           allow_issue_writing: false
           artifact_name: zap_api_scan_${{ inputs.service }}
 
