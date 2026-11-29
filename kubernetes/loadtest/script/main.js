@@ -9,7 +9,6 @@ import { adminVisit } from './admin.js';
 import { getProduct, search } from './api.js';
 import { config } from './config.js';
 import { customerVisit } from './customer.js';
-import { persona } from './gateway.js';
 
 export { adminVisit, customerVisit };
 
@@ -51,25 +50,8 @@ export const options = {
 // Runs once before the users start. Stops the test when the services are not ready for it.
 export function setup() {
   for (const [service, url] of Object.entries(config.urls)) {
-    if (service === 'auth' && !config.askAuth) continue;
     const health = http.get(`${url}/health`, { tags: { name: 'GET /health', service } });
     if (health.status !== 200) throw new Error(`${service} is not healthy at ${url}/health (status ${health.status}).`);
-  }
-
-  if (config.askAuth) {
-    // A fake token is only accepted by Auth with TOKEN_VERIFIER=fake, which is how the local cluster runs.
-    // A stack with real Supabase, Stripe and Resend accounts must not be load tested: it would send real emails.
-    const probe = persona('customer', 0);
-    const verify = http.get(`${config.urls.auth}/verify`, {
-      headers: { Authorization: `Bearer ${probe.token}`, 'X-Forwarded-Method': 'POST', 'X-Forwarded-Uri': '/users' },
-      tags: { name: 'GET /verify', service: 'auth' },
-    });
-    if (verify.status !== 200) {
-      throw new Error(
-        `Auth refused a fake token (status ${verify.status}). The load test only runs against services in fake mode ` +
-          '(TOKEN_VERIFIER, IDENTITY_PROVIDER, PAYMENT_PROVIDER and MAILER set to fake), as in the local cluster.',
-      );
-    }
   }
 
   // The products the users look at: the configured ones that exist in Catalog, plus what Search lists.

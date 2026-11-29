@@ -29,7 +29,7 @@ export function adminVisit(data) {
   if (!admin) admin = persona('admin', exec.vu.idInTest);
 
   if (!hasProfile) {
-    // Auth only lets users with a profile through.
+    // The gateway only lets users with a profile through.
     hasProfile = group('admin: sign in', () => api.createProfile(admin) !== null);
     if (!hasProfile) {
       think(5, 10);

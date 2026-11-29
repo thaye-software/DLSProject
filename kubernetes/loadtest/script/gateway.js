@@ -1,6 +1,6 @@
-// Sends requests the way the API gateway will once it exists.
-// For a request that needs a login it first asks Auth (GET /verify, forward-auth) and then calls the service
-// with the X-User-* headers. Public requests go straight to the service.
+// Sends requests the way the API gateway forwards them once it has checked the user's Supabase token: straight to
+// the service, with the X-User-* headers for a signed-in user. The gateway itself is skipped, because it only
+// accepts tokens signed by the real Supabase project.
 import { check } from 'k6';
 import http from 'k6/http';
 import { config } from './config.js';
@@ -14,8 +14,7 @@ export function persona(role, number) {
 export function personaWithId(role, id, username) {
   // .invalid is a reserved domain that can never receive mail.
   const email = `${username}@loadtest.invalid`;
-  // The token Auth accepts in fake mode: fake:<user id>:<email>.
-  return { id, role, email, username, token: `fake:${id}:${email}` };
+  return { id, role, email, username };
 }
 
 function queryString(query) {
@@ -26,18 +25,6 @@ function queryString(query) {
     }
   }
   return parts.length ? `?${parts.join('&')}` : '';
-}
-
-// The gateway's forward-auth step. Returns null when Auth lets the request through, otherwise Auth's answer.
-function askAuth(user, method, uri) {
-  if (!config.askAuth) return null;
-  const response = http.get(`${config.urls.auth}/verify`, {
-    headers: { Authorization: `Bearer ${user.token}`, 'X-Forwarded-Method': method, 'X-Forwarded-Uri': uri },
-    tags: { name: 'GET /verify', service: 'auth' },
-    timeout: '15s',
-  });
-  const allowed = check(response, { 'auth: GET /verify': (answer) => answer.status === 200 });
-  return allowed ? null : response;
 }
 
 // One request to a service.
@@ -53,11 +40,9 @@ export function send(user, { service, method, route, path, query, body, headers,
   const requestHeaders = Object.assign({}, headers);
 
   if (user) {
-    const refusal = askAuth(user, method, uri);
-    if (refusal) return refusal;
     requestHeaders['X-User-Id'] = user.id;
     requestHeaders['X-User-Email'] = user.email;
-    // Auth answers with the role stored in Users, where an admin is still set by hand in the database.
+    // The gateway takes the role from Users, where an admin is set by hand in the database.
     // The test decides who is an admin, so it sends the role itself.
     requestHeaders['X-User-Role'] = user.role;
   }

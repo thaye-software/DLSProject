@@ -15,7 +15,7 @@ on:
   workflow_call:
     inputs:
       service:
-        description: Folder under microservices/ (catalog, orders, search, messaging, emails, payments, users or auth)
+        description: Folder under microservices/ (catalog, orders, search, messaging, emails, payments or users)
         required: true
         type: string
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
         description: Service to scan
         required: true
         type: choice
-        options: [catalog, orders, search, messaging, emails, payments, users, auth]
+        options: [catalog, orders, search, messaging, emails, payments, users]
 
 permissions:
   contents: read
@@ -47,8 +47,8 @@ jobs:
       # Only the services this workflow can scan; their databases and RabbitMQ come in through depends_on.
       # gateway and frontend are left out: the frontend build needs NEXT_PUBLIC_* values and the gateway a
       # SUPABASE_URL, which CI does not have.
-      BACKEND_SERVICES: auth catalog messaging notif orders payment search users
-      # Catalog, Orders, Payment, Users and Auth sign and verify service JWTs with this shared secret.
+      BACKEND_SERVICES: catalog messaging notif orders payment search users
+      # Catalog, Orders, Payment and Users sign and verify service JWTs with this shared secret.
       INTERNAL_JWT_SECRET: ci-only-secret-0123456789abcdef0123456789
       # The user the API scan acts as (the gateway's X-User-Id / X-User-Email).
       ZAP_USER_ID: 0b3c5a1e-7f2d-4c9a-8e61-2d4f7a9b1c03
@@ -66,8 +66,7 @@ jobs:
             catalog)  port=3002 tag=Catalog jwt="orders catalog" ;;  # /internal/reservations
             search)   port=3003 tag=Search  jwt="" ;;
             messaging) port=3004 tag=Messaging jwt="" ;;
-            users)    port=3005 tag=Users   jwt="auth users" ;;     # GET /internal/users/{id}
-            auth)     port=3001 tag=Auth    jwt="" ;;               # GET /verify takes a user token, not a service JWT
+            users)    port=3005 tag=Users   jwt="gateway users" ;;  # GET /internal/users/{id}
             payments) port=3006 tag=Payment jwt="" ;;
             emails)   port=3007 tag=Notif   jwt="" ;;
             *) echo "::error::No ZAP settings for service '$SERVICE'"; exit 1 ;;
@@ -101,12 +100,6 @@ jobs:
           IDENTITY_PROVIDER=fake
           INTERNAL_JWT_SECRET=$INTERNAL_JWT_SECRET
           SUPABASE_WEBHOOK_SECRET=ci-only-webhook-secret-0123456789abcdef
-          EOF
-          # No Supabase in CI: the JWKS URL is unreachable and tokens are checked with a legacy HS256 secret.
-          cat > auth/.env <<EOF
-          SUPABASE_URL=http://localhost:9
-          SUPABASE_JWT_SECRET=ci-only-supabase-jwt-secret-0123456789abcdef
-          INTERNAL_JWT_SECRET=$INTERNAL_JWT_SECRET
           EOF
 
       # Every image builds in parallel (two npm ci each), so one dropped registry connection

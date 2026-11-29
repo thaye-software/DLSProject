@@ -32,9 +32,6 @@ export const config = {
   // Every pause is multiplied by this. 1 is a realistic user, 0.2 makes the pauses five times shorter.
   thinkTimeScale: number('THINK_TIME_SCALE', 1),
 
-  // Ask Auth before every request that needs a login, as the API gateway will.
-  askAuth: text('ASK_AUTH', 'true') !== 'false',
-
   // Products the users look at when Search has no listings. The default is the watch Catalog seeds itself with.
   productIds: text('PRODUCT_IDS', '8d1d4c2a-77a5-4a2f-b0f4-2f3d0e7b9c55')
     .split(',')
@@ -43,7 +40,6 @@ export const config = {
 
   urls: {
     orders: text('ORDERS_URL', 'http://localhost:30000'),
-    auth: text('AUTH_URL', 'http://localhost:30001'),
     catalog: text('CATALOG_URL', 'http://localhost:30002'),
     search: text('SEARCH_URL', 'http://localhost:30003'),
     messaging: text('MESSAGING_URL', 'http://localhost:30004'),

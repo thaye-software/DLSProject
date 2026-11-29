@@ -67,11 +67,6 @@ resources:
   - users/users-db-networkpolicy.yaml
   - users/users-db-pvc.yaml
   - users/users-db-service.yaml
-  # auth
-  - auth/deployment.yaml
-  - auth/hpa.yaml
-  - auth/secret.yaml
-  - auth/service.yaml
   # metrics-server (CPU and memory per pod, for the HPAs)
   - metrics-server
   # monitoring
