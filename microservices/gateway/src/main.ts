@@ -1,6 +1,7 @@
 import { createTokenVerifier } from "./auth.js";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { CachedUserDirectory, HttpUsersClient } from "./users.js";
 
 const config = loadConfig(process.env);
 const verifyToken = createTokenVerifier({
@@ -8,6 +9,11 @@ const verifyToken = createTokenVerifier({
   issuer: config.supabaseJwtIssuer,
   jwtSecret: config.supabaseJwtSecret });
 
-createApp({ config, verifyToken }).listen(config.port, () => {
+const users = new CachedUserDirectory(
+  new HttpUsersClient({ baseUrl: config.upstreams.users!, jwtSecret: config.internalJwtSecret }),
+  { ttlMs: config.roleCacheTtlMs },
+);
+
+createApp({ config, verifyToken, users }).listen(config.port, () => {
   console.log(`gateway listening on :${config.port}, upstreams: ${Object.keys(config.upstreams).join(", ")}`);
 });

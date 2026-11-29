@@ -47,8 +47,6 @@ spec:
               value: "true"
             - name: ORDERS_URL
               value: http://orders:3000
-            - name: AUTH_URL
-              value: http://auth:3001
             - name: CATALOG_URL
               value: http://catalog:3002
             - name: SEARCH_URL

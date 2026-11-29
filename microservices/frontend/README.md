@@ -26,7 +26,7 @@ npm test
 ```
 
 Whole stack: `docker compose -f ../docker-compose.yml up -d --build` (frontend on :3100, gateway on :8000).
-Kubernetes: build `dls/frontend:local` with the `--build-arg NEXT_PUBLIC_...` values, `kubectl apply -f ../../kubernetes/frontend`, then open http://localhost:30100.
+Kubernetes: CI publishes `ghcr.io/thaye-software/dlsproject-frontend` with the `NEXT_PUBLIC_*` values from the repository's Actions variables (`.github/workflows/frontend.yml`). `kubectl apply -k ../../kubernetes` starts it; open http://localhost:30100.
 
 ## How it talks to the gateway
 

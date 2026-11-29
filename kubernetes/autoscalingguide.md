@@ -7,9 +7,7 @@ metrics-server (kubernetes/metrics-server) --> CPU and memory per pod
 HorizontalPodAutoscaler (kubernetes/<service>/hpa.yaml) --> sets the Deployment's replicas
 ```
 
-The ten app Deployments scale: gateway, auth, search, catalog, orders, users, messaging, payment, notif and frontend. They are safe to run as several pods. Their RabbitMQ queues are shared, so each message goes to one pod, and the outbox relays and Orders' expiry sweeper use `SKIP LOCKED`. The databases, search-cache, rabbitmq and the monitoring stay at one pod. Each database has one ReadWriteOnce volume, and a second Postgres or MongoDB pod would not replicate the first.
-
-gateway and frontend are not in `kubernetes/kustomization.yaml`, because they use local images. Their HPA comes with `kubectl apply -f kubernetes/gateway` and `kubectl apply -f kubernetes/frontend` ([setupguide.md](setupguide.md#gateway-and-frontend)).
+The nine app Deployments scale: gateway, search, catalog, orders, users, messaging, payment, notif and frontend. They are safe to run as several pods. Their RabbitMQ queues are shared, so each message goes to one pod, and the outbox relays and Orders' expiry sweeper use `SKIP LOCKED`. The databases, search-cache, rabbitmq and the monitoring stay at one pod. Each database has one ReadWriteOnce volume, and a second Postgres or MongoDB pod would not replicate the first.
 
 metrics-server is the unchanged v0.9.1 release manifest (`kubernetes/metrics-server/components.yaml`). Its kustomization adds `--kubelet-insecure-tls`, because Docker Desktop's kubelet has a self-signed certificate. Only do that in a local cluster.
 
@@ -19,7 +17,7 @@ metrics-server is the unchanged v0.9.1 release manifest (`kubernetes/metrics-ser
 |---|---|---|
 | CPU target | 70% of the CPU request | The usual starting point. The 30% left covers the load while a new pod starts. Near 100% scales too late, and 50% runs pods you do not need |
 | Memory target | 80% of the memory request | Memory grows more slowly than CPU. A pod over its limit is OOMKilled, not slowed |
-| Replicas | min 1. Max 4 for gateway, auth, search and catalog, 3 for the rest | gateway and auth answer every protected request. search and catalog get 40% of the browsing |
+| Replicas | min 1. Max 4 for gateway, search and catalog, 3 for the rest | the gateway answers every request and checks every login. search and catalog get 40% of the browsing |
 | Scale up | At once, at most doubling the pods every 15 s | A slow site is worse than one pod too many |
 | Scale down | After 5 min below target, then 1 pod per minute | 5 min is the Kubernetes default, and it stops short bursts from flapping the pod count |
 
@@ -73,7 +71,7 @@ To add a service, give its container `resources.requests` and remove `replicas`.
 ## Turn it off
 
 - **Fix one service's size.** Set `minReplicas` and `maxReplicas` to the same number and apply.
-- **Stop all autoscaling until the next apply.** Run `kubectl delete hpa --all`, then `kubectl scale deployment gateway auth search catalog orders users messaging payment notif frontend --replicas=1`. The next `kubectl apply -k kubernetes` creates the HPAs again. To keep them off, remove the `hpa.yaml` lines from `kubernetes/kustomization.yaml`.
+- **Stop all autoscaling until the next apply.** Run `kubectl delete hpa --all`, then `kubectl scale deployment gateway search catalog orders users messaging payment notif frontend --replicas=1`. The next `kubectl apply -k kubernetes` creates the HPAs again. To keep them off, remove the `hpa.yaml` lines from `kubernetes/kustomization.yaml`.
 
 ## If something is wrong
 

@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 
 export const services = {
   orders: "http://localhost:3000",
-  auth: "http://localhost:3001",
+  gateway: "http://localhost:8000",
   catalog: "http://localhost:3002",
   search: "http://localhost:3003",
   messaging: "http://localhost:3004",

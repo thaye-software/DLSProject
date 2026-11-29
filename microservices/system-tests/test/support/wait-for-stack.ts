@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { COMPOSE_PROJECT, runningServices, services } from "./stack.js";
 
-const COMPOSE_SERVICES = ["orders", "auth", "catalog", "search", "messaging", "users", "payment", "notif"];
+const COMPOSE_SERVICES = ["orders", "gateway", "catalog", "search", "messaging", "users", "payment", "notif"];
 const HEALTH_TIMEOUT_MS = 120_000;
 const HEALTH_INTERVAL_MS = 1_000;
 

@@ -1,18 +1,36 @@
 import { randomBytes } from "node:crypto";
 import express from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { decideAccess, type Access } from "./access.js";
 import { InvalidTokenError, type VerifyToken } from "./auth.js";
 import type { Config, ServiceName } from "./config.js";
-import { sendProblem } from "./problem.js";
+import { sendProblem, type Problem } from "./problem.js";
 import { matchRoute } from "./routes.js";
+import type { UserDirectory } from "./users.js";
 
-export type AppDependencies = { config: Config; verifyToken: VerifyToken };
+export type AppDependencies = { config: Config; verifyToken: VerifyToken; users: UserDirectory };
+
+const REFUSALS: Record<Exclude<Access["kind"], "allowed" | "anonymous">, Omit<Problem, "instance">> = {
+  account_deleted: { code: "account_deleted", title: "Account Deleted", status: 401, detail: "This account has been deleted." },
+  profile_required: {
+    code: "profile_required",
+    title: "Profile Required",
+    status: 403,
+    detail: "Create your profile with POST /users first.",
+  },
+  users_unavailable: {
+    code: "users_unavailable",
+    title: "Service Unavailable",
+    status: 503,
+    detail: "The account could not be checked. Try again shortly.",
+  },
+};
 
 const IDENTITY_HEADERS = ["x-user-id", "x-user-role", "x-user-email"] as const;
 const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
 const TIMEOUT_CODES = new Set(["ETIMEDOUT", "ESOCKETTIMEDOUT"]);
 
-export function createApp({ config, verifyToken }: AppDependencies): express.Express {
+export function createApp({ config, verifyToken, users }: AppDependencies): express.Express {
   const app = express();
   app.disable("x-powered-by");
 
@@ -84,9 +102,14 @@ export function createApp({ config, verifyToken }: AppDependencies): express.Exp
           const match = /^Bearer (\S+)$/.exec(header ?? "");
           if (match === null) throw new InvalidTokenError("Missing bearer token");
           const identity = await verifyToken(match[1]!);
-          req.headers["x-user-id"] = identity.userId;
-          req.headers["x-user-email"] = identity.email;
-          req.headers["x-user-role"] = identity.role;
+          const access = await decideAccess({ userId: identity.userId, method: req.method, path: req.path, auth: route.auth }, users);
+          if (access.kind === "allowed") {
+            req.headers["x-user-id"] = identity.userId;
+            req.headers["x-user-email"] = identity.email;
+            req.headers["x-user-role"] = access.role;
+          } else if (access.kind !== "anonymous") {
+            return sendProblem(res, { ...REFUSALS[access.kind], instance: req.path });
+          }
         } catch (error) {
           if (!(error instanceof InvalidTokenError)) return next(error);
           return sendProblem(res, {

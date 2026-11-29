@@ -5,7 +5,6 @@ Node/TypeScript services, one folder each with a `Dockerfile` and a `README.md` 
 | Service | Folder | Store | Compose port | k8s NodePort |
 |---|---|---|---|---|
 | Orders | `orders/` | Postgres | 3000 | 30000 |
-| Auth | `auth/` | none | 3001 | 30001 |
 | Catalog | `catalog/` | Postgres | 3002 | 30002 |
 | Search | `search/` | MongoDB + Redis | 3003 | 30003 |
 | Messaging | `messaging/` | MongoDB | 3004 | 30004 |
@@ -26,20 +25,20 @@ macOS:
 
 ```bash
 cp -n .env.example .env
-for s in orders payments emails search messaging users auth; do cp -n $s/.env.example $s/.env; done
+for s in orders payments emails search messaging users gateway; do cp -n $s/.env.example $s/.env; done
 ```
 
 Windows:
 
 ```powershell
 if (-not (Test-Path .env)) { cp .env.example .env }
-foreach ($s in 'orders','payments','emails','search','messaging','users','auth') { if (-not (Test-Path $s/.env)) { cp $s/.env.example $s/.env } }
+foreach ($s in 'orders','payments','emails','search','messaging','users','gateway') { if (-not (Test-Path $s/.env)) { cp $s/.env.example $s/.env } }
 ```
 
 Then edit them:
 
-- Run without external accounts: `PAYMENT_PROVIDER=fake` (payments), `MAILER=fake` (emails), `IDENTITY_PROVIDER=fake` (users), `TOKEN_VERIFIER=fake` (auth).
-- `INTERNAL_JWT_SECRET`: the same value of 32+ characters in orders, catalog, payments, users and auth.
+- Run without external accounts: `PAYMENT_PROVIDER=fake` (payments), `MAILER=fake` (emails), `IDENTITY_PROVIDER=fake` (users).
+- `INTERNAL_JWT_SECRET`: the same value of 32+ characters in orders, catalog, payments, users and gateway.
 - `SUPABASE_WEBHOOK_SECRET` (users): 32+ characters.
 - Catalog has no example: create `catalog/.env` with `PORT=3002` and `INTERNAL_JWT_SECRET`.
 
@@ -52,11 +51,11 @@ All services should be `healthy`. Stop with `docker compose down`, and add `-v` 
 
 Windows only: `scripts/start-stack.ps1` starts Docker Desktop, creates the missing `.env` files for orders, payments, emails and catalog in fake mode, starts the stack and waits for health. Add `-Rebuild` after code changes.
 
-To skip a service and its database, set its `START_*` to `false` in `.env` (`START_CATALOG`, `START_ORDERS`, `START_PAYMENT`, `START_NOTIF`, `START_SEARCH`, `START_MESSAGING`, `START_USERS`, `START_AUTH`). Keep `COMPOSE_PROFILES=true`, or only RabbitMQ starts.
+To skip a service and its database, set its `START_*` to `false` in `.env` (`START_CATALOG`, `START_ORDERS`, `START_PAYMENT`, `START_NOTIF`, `START_SEARCH`, `START_MESSAGING`, `START_USERS`, `START_GATEWAY`). Keep `COMPOSE_PROFILES=true`, or only RabbitMQ starts.
 
 ## Kubernetes (Docker Desktop, single node)
 
-Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed.
+Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed. `kubectl apply -k kubernetes-real-providers` switches payment to Stripe and users and messaging to Supabase ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#real-stripe-and-supabase)).
 
 - First install (Windows): [`kubernetes/softwareToInstall.md`](../kubernetes/softwareToInstall.md). On macOS, turn on Kubernetes in Docker Desktop; it installs `kubectl`.
 - Step-by-step walkthrough with expected output: [`kubernetes/setupguide.md`](../kubernetes/setupguide.md).
@@ -86,12 +85,12 @@ In Lens: Workloads → Deployments, select one or more services, ⋮ → **Resta
 
 ```bash
 kubectl rollout restart deployment/orders
-kubectl rollout restart deployment/auth deployment/catalog deployment/messaging deployment/notif deployment/orders deployment/payment deployment/search deployment/users
+kubectl rollout restart deployment/catalog deployment/frontend deployment/gateway deployment/messaging deployment/notif deployment/orders deployment/payment deployment/search deployment/users
 ```
 
 - Deleting a pod in Lens also pulls the newest image, but a service at one replica is down until the new pod is ready. Restart the Deployment instead.
 - A specific version or a rollback: edit the Deployment in Lens and change `:latest` to a commit SHA (CI tags every image `:latest` and `:<full commit SHA>`). This lives only in the cluster: the next `kubectl apply -k kubernetes` sets it back to `:latest`.
-- `gateway` and `frontend` use `dls/<name>:local` with `imagePullPolicy: Never`, so nothing is pulled. Build the image first (commands in [`kubernetes/setupguide.md`](../kubernetes/setupguide.md); the frontend needs its `--build-arg NEXT_PUBLIC_...` values), then restart.
+- The frontend's `NEXT_PUBLIC_*` values are baked into its image at build time, from the repository's Actions variables ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#gateway-and-frontend)). Changing one needs a new frontend workflow run, not only a restart.
 - A restart only picks up what CI has pushed. If the service's workflow has not published since the last pull, the pods come back on the same image.
 
 Remove everything, including the stored data: `kubectl delete -k kubernetes`.
@@ -151,4 +150,4 @@ npm test
 npm run stack:down
 ```
 
-The stack starts only the eight backend services, not `gateway` or `frontend`. The gateway checks Supabase JWTs itself instead of asking Auth, so the tests do the forward-auth step of the target architecture: Auth `GET /verify` with a `fake:<user id>:<email>` token, then the service with Auth's `X-User-*` headers. Two events are published by the tests: `payment_complete` / `payment_failed`, because fake Payment has no Stripe webhook, and `product_created`, because Catalog has no product admin yet. Everything after those events is the real services.
+The stack starts the gateway and the seven backend services, not `frontend`. Every request goes through the gateway. Its compose override gives it a test-only legacy HS256 Supabase secret, so the tests sign their own user tokens, and the gateway checks them and asks Users for the role as it does in production. Two events are published by the tests: `payment_complete` / `payment_failed`, because fake Payment has no Stripe webhook, and `product_created`, because Catalog has no product admin yet. Everything after those events is the real services.

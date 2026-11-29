@@ -51,7 +51,7 @@ const now = () => new Date();
 
 const outboxRelay = startOutboxRelay({ database, publisher: await createEventPublisher(broker.channel) });
 
-// A deleted user can still sign in to Supabase until this has run, but Auth's /verify already rejects them.
+// A deleted user can still sign in to Supabase until this has run, but the gateway already rejects them.
 const PURGE_INTERVAL_MS = 5000;
 const accountPurger = startPolling(
   "Account purger",

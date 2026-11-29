@@ -7,6 +7,16 @@ describe("matchRoute", () => {
     expect(matchRoute(`${prefix}/abc/cancel`)?.service).toBe(service);
   });
 
+  it.each([
+    { path: "/users", auth: "required" },
+    { path: "/users/me", auth: "required" },
+    { path: "/users/me/avatar", auth: "required" },
+    { path: "/users/username-available", auth: "none" },
+    { path: "/webhooks/supabase/email-confirmed", auth: "none" },
+  ])("$path -> users with auth $auth", ({ path, auth }) => {
+    expect(matchRoute(path)).toMatchObject({ service: "users", auth });
+  });
+
   it("ignores the query string", () => {
     expect(matchRoute("/search?q=x")?.service).toBe("search");
   });

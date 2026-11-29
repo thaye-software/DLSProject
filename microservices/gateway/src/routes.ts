@@ -8,6 +8,8 @@ export const ROUTES: readonly Route[] = [
   { prefix: "/payments", service: "payment", auth: "required" },
   { prefix: "/webhooks/stripe", service: "payment", auth: "none" },
   { prefix: "/webhooks/supabase/email-confirmed", service: "users", auth: "none" },
+  { prefix: "/users/username-available", service: "users", auth: "none" },
+  { prefix: "/users", service: "users", auth: "required" },
   { prefix: "/contact", service: "notif", auth: "none" },
   { prefix: "/products", service: "catalog", auth: "optional" },
   { prefix: "/search", service: "search", auth: "optional" },
