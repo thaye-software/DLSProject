@@ -39,6 +39,11 @@ jobs:
       service: frontend
       integration-tests: false
       system-tests: false
+      # Only for the test build, which is thrown away: the layout creates a Supabase client while Next.js
+      # prerenders, and it throws without a URL and key. The published image gets the real values below.
+      build-env: |
+        NEXT_PUBLIC_SUPABASE_URL=https://ci-placeholder.supabase.co
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key
 
   publish:
     needs: test

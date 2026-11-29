@@ -15,6 +15,11 @@ on:
         description: Folder under microservices/
         required: true
         type: string
+      build-env:
+        description: Env for the build step, one NAME=value per line (the frontend's build needs Supabase values)
+        required: false
+        type: string
+        default: ""
       integration-tests:
         description: Run npm run test:integration (the gateway and the frontend have none)
         required: false
@@ -62,7 +67,11 @@ jobs:
         run: npm run typecheck
 
       - name: Build
-        run: npm run build
+        run: |
+          while IFS= read -r line; do [ -n "$line" ] && export "$line"; done <<< "$BUILD_ENV"
+          npm run build
+        env:
+          BUILD_ENV: ${{ inputs.build-env }}
 
   unit-tests:
     name: Unit tests (${{ inputs.service }})
