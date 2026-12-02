@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { readProviderEnv } from "./providers.ts";
+import { checkSupabaseSigning, readProviderEnv } from "./providers.ts";
 
 const SERVICES = ["gateway", "catalog", "messaging", "notif", "orders", "payment", "search", "users"];
 
 try {
-  readProviderEnv(process.env);
+  await checkSupabaseSigning(readProviderEnv(process.env));
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);

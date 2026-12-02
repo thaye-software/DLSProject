@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// The Stripe and Resend keys, locally. In CI they are already in the environment.
+// The Stripe, Resend and Supabase keys, locally. In CI they are already in the environment.
 const ENV_FILE = fileURLToPath(new URL(".env", import.meta.url));
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
@@ -13,6 +13,7 @@ export default defineConfig({
   test: {
     include: ["test/journeys/**/*.test.ts"],
     globalSetup: ["test/support/wait-for-stack.ts"],
+    setupFiles: ["test/support/remove-supabase-users.ts"],
     testTimeout: JOURNEY_TIMEOUT_MS,
     hookTimeout: JOURNEY_TIMEOUT_MS,
   },

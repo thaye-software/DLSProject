@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { availabilityOf, seedProduct } from "../support/catalog.js";
 import { signUp, signUpAdmin, type Customer } from "../support/customers.js";
 import { placeOrder } from "../support/orders.js";
+import { supabaseHasUser } from "../support/supabase.js";
 
 let admin: Customer;
 
@@ -9,8 +10,8 @@ beforeAll(async () => {
   admin = await signUpAdmin();
 });
 
-describe("deleting an account (Users → user_deleted → Orders → Catalog, Messaging; gateway)", () => {
-  it("cancels the unpaid order, frees the watch, anonymises orders and chats, and locks the account out", async () => {
+describe("deleting an account (Users → Supabase, user_deleted → Orders → Catalog, Messaging; gateway)", () => {
+  it("removes the Supabase login, cancels the unpaid order, frees the watch, anonymises orders and chats, and locks the account out", async () => {
     const customer = await signUp();
     const watch = await seedProduct();
     const order = await placeOrder(customer, [watch.productId]);
@@ -44,6 +45,8 @@ describe("deleting an account (Users → user_deleted → Orders → Catalog, Me
       },
       { timeout: 20_000, interval: 250 },
     );
+    // Users purges the Supabase login in the background (every 5 s).
+    await vi.waitFor(async () => expect(await supabaseHasUser(customer.id)).toBe(false), { timeout: 20_000, interval: 1000 });
   });
 
   it("keeps a deleted account out, even from creating its profile again", async () => {
