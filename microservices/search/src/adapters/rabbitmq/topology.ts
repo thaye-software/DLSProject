@@ -30,6 +30,9 @@ export async function assertConsumerTopology(
       "x-queue-type": "quorum",
       "x-dead-letter-exchange": DEAD_LETTER_EXCHANGE,
       "x-dead-letter-routing-key": queue,
+      // Only one consumer gets messages at a time; the other pods' consumers wait and take over if it goes.
+      // Search must handle events one at a time (README "One event at a time"), and this keeps that true at any pod count.
+      "x-single-active-consumer": true,
     },
   });
   for (const routingKey of routingKeys) {
