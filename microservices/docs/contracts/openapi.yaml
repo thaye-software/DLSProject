@@ -13,7 +13,6 @@ tags:
   - name: Payment
   - name: Catalog
   - name: Users
-  - name: Auth
   - name: Notif
   - name: Search
   - name: Messaging
@@ -782,7 +781,7 @@ paths:
         - Users
       operationId: createUser
       summary: Create the user's profile after Supabase signUp
-      description: "Called by the frontend right after supabase.auth.signUp, with the new session's JWT. The id and email come from the gateway headers (X-User-Id, X-User-Email), never the body; the role is always customer. Replaces the monolith's createUser in register(). Idempotent per user: repeating it for a user that already exists returns that user (200)."
+      description: "Called by the frontend on the first login after supabase.auth.signUp, with the session's JWT; the gateway lets a user without a profile make this one call. The id and email come from the gateway headers (X-User-Id, X-User-Email), never the body; the role is always customer. Replaces the monolith's createUser in register(). Idempotent per user: repeating it for a user that already exists returns that user (200)."
       security:
         - userJwt: []
       requestBody:
@@ -1136,8 +1135,8 @@ paths:
       tags:
         - Users
       operationId: getInternalUser
-      summary: "Role and deleted state of a user (Auth → Users)"
-      description: "Auth calls this from GET /verify after checking a Supabase JWT and caches the answer for a short time. The gateway then gets role as X-User-Role, and a deleted user is rejected (their JWT stays valid until it expires)."
+      summary: "Role and deleted state of a user (Gateway → Users)"
+      description: "The gateway calls this after checking a Supabase JWT and caches the answer for 30 s. It forwards role as X-User-Role, rejects a deleted user with 401 account_deleted (their JWT stays valid until it expires), and answers 403 profile_required to a user without a profile, except for POST /users."
       security:
         - serviceJwt: []
       parameters:
@@ -1159,91 +1158,13 @@ paths:
                 role: customer
                 deleted: false
         "401":
-          description: "Missing or invalid service JWT (signature, aud users, iss auth, at most 60 s lifetime)"
+          description: "Missing or invalid service JWT (signature, aud users, iss gateway, at most 60 s lifetime)"
           content:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         "404":
           description: "No such user (signed up with Supabase but POST /users not called yet)"
-          content:
-            application/problem+json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
-  /verify:
-    servers:
-      - url: "http://auth:8080"
-        description: "Internal network only (auth); called by the API Gateway, never routed to"
-    get:
-      tags:
-        - Auth
-      operationId: verifyRequest
-      summary: "Forward-auth check of a user request (Gateway → Auth)"
-      description: "The gateway calls this for every request to a protected route (nginx auth_request / Traefik ForwardAuth), with the client's Authorization header and the original method and URI. Auth verifies the Supabase access token (Supabase's signing keys from its JWKS, or the legacy HS256 secret), checks iss, aud authenticated, exp and role authenticated, then looks up the user's role in Users (GET /internal/users/{user_id}, cached briefly). On 200 the gateway copies X-User-Id, X-User-Email and X-User-Role onto the upstream request, after removing any the client sent; on any other status it returns that response to the client. A user who signed up with Supabase but has no Users profile yet may only call POST /users. Public routes (e.g. GET /search, POST /contact, webhooks) are not sent here."
-      security:
-        - userJwt: []
-      parameters:
-        - name: X-Forwarded-Method
-          in: header
-          required: false
-          description: The original request's method (sent by Traefik; set by the nginx config)
-          schema:
-            type: string
-          example: GET
-        - name: X-Forwarded-Uri
-          in: header
-          required: false
-          description: "The original request's path and query, e.g. /users/me"
-          schema:
-            type: string
-          example: /orders?page=1
-      responses:
-        "200":
-          description: "Authenticated; empty body. The headers are what the gateway forwards to the services."
-          headers:
-            X-User-Id:
-              description: "The Supabase user id (JWT sub)"
-              schema:
-                type: string
-                format: uuid
-              example: "2b6f0c1e-4d53-4a8e-9a39-1f0f6b3c7a11"
-            X-User-Email:
-              description: "The email in the token, i.e. the user's current Supabase email"
-              schema:
-                type: string
-                format: email
-              example: "mette@example.com"
-            X-User-Role:
-              description: "users.role from Users (customer for a user who is creating their profile)"
-              schema:
-                "$ref": "#/components/schemas/UserRole"
-              example: customer
-        "401":
-          description: "No bearer token, or it is invalid, expired, not issued by this Supabase project or not a signed-in user's token (unauthorized); or the account was deleted (account_deleted)"
-          content:
-            application/problem+json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
-              example:
-                type: "https://limitedwatches.dk/problems/unauthorized"
-                title: Missing or invalid JWT
-                status: 401
-                detail: "A valid Supabase access token is required: token expired."
-                instance: /orders
-        "403":
-          description: "Signed up with Supabase but has no Users profile yet, and the request is not POST /users (profile_required)"
-          content:
-            application/problem+json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
-              example:
-                type: "https://limitedwatches.dk/problems/profile_required"
-                title: Profile required
-                status: 403
-                detail: Create the profile with POST /users first.
-                instance: /orders
-        "503":
-          description: "Supabase's signing keys could not be fetched (signing_keys_unavailable), or Users did not answer and nothing is cached (users_unavailable)"
           content:
             application/problem+json:
               schema:

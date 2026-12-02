@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: dls/gateway:local
-          imagePullPolicy: Never
+          image: ghcr.io/thaye-software/dlsproject-gateway:latest
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8000
@@ -46,6 +46,13 @@ spec:
               value: http://messaging:3004
             - name: NOTIF_URL
               value: http://notif:3007
+            - name: USERS_URL
+              value: http://users:3005
+            - name: INTERNAL_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secret
+                  key: INTERNAL_JWT_SECRET
             - name: CORS_ORIGINS
               value: http://localhost:3100,http://localhost:30100
           resources:

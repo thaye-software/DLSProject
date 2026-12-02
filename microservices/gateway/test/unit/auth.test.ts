@@ -18,21 +18,14 @@ const claims = (extra: Record<string, unknown> = {}) => ({ sub: USER_ID, email: 
 
 describe("createTokenVerifier", () => {
   it("accepts a valid ES256 token", async () => {
-    await expect(verifier()(await keys.sign(claims()))).resolves.toEqual({
-      userId: USER_ID,
-      email: "a@b.dk",
-      role: "customer",
-    });
+    await expect(verifier()(await keys.sign(claims()))).resolves.toEqual({ userId: USER_ID, email: "a@b.dk" });
   });
 
-  it("admin from app_metadata", async () => {
-    const id = await verifier()(await keys.sign(claims({ app_metadata: { role: "admin" } })));
-    expect(id.role).toBe("admin");
-  });
-
-  it("ignores user_metadata.role", async () => {
-    const id = await verifier()(await keys.sign(claims({ user_metadata: { role: "admin" } })));
-    expect(id.role).toBe("customer");
+  it.each([
+    { name: "app_metadata.role", extra: { app_metadata: { role: "admin" } } },
+    { name: "user_metadata.role", extra: { user_metadata: { role: "admin" } } },
+  ])("takes no role from $name, the role comes from Users", async ({ extra }) => {
+    await expect(verifier()(await keys.sign(claims(extra)))).resolves.toEqual({ userId: USER_ID, email: "a@b.dk" });
   });
 
   it("rejects expired", async () => {

@@ -39,7 +39,7 @@ export async function seedProduct({ stock = 1, priceMinor = 4_250_000 }: { stock
 }
 
 export async function availabilityOf(productId: string): Promise<Availability> {
-  const response = await publicCall("catalog", "GET", `/products/${productId}`);
+  const response = await publicCall("GET", `/products/${productId}`);
   if (response.status !== 200) throw new Error(`GET /products/${productId} answered ${response.status}`);
   return response.body.availability;
 }

@@ -7,6 +7,8 @@ export type Config = {
   supabaseUrl: string;
   supabaseJwtIssuer: string;
   supabaseJwtSecret: string | null;
+  internalJwtSecret: string;
+  roleCacheTtlMs: number;
   upstreams: Partial<Record<ServiceName, string>>;
   corsOrigins: string[];
   upstreamTimeoutMs: number;
@@ -15,6 +17,8 @@ export type Config = {
 const DEFAULT_PORT = 8000;
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 10_000;
 const MIN_HS256_SECRET_LENGTH = 32;
+const MIN_INTERNAL_SECRET_LENGTH = 32;
+const DEFAULT_ROLE_CACHE_TTL_MS = 30_000;
 const SERVICE_NAMES: ServiceName[] = ["orders", "payment", "catalog", "search", "messaging", "notif", "users"];
 
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -43,7 +47,9 @@ const schema = z.object({
   SEARCH_URL: httpUrl.optional(),
   MESSAGING_URL: httpUrl.optional(),
   NOTIF_URL: httpUrl.optional(),
-  USERS_URL: httpUrl.optional(),
+  USERS_URL: httpUrl,
+  INTERNAL_JWT_SECRET: z.string().min(MIN_INTERNAL_SECRET_LENGTH),
+  ROLE_CACHE_TTL_MS: z.coerce.number().int().min(0).default(DEFAULT_ROLE_CACHE_TTL_MS),
   CORS_ORIGINS: z.string().default(""),
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(1).default(DEFAULT_UPSTREAM_TIMEOUT_MS),
 });
@@ -76,6 +82,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     supabaseUrl: data.SUPABASE_URL,
     supabaseJwtIssuer: data.SUPABASE_JWT_ISSUER ?? `${data.SUPABASE_URL}/auth/v1`,
     supabaseJwtSecret: data.SUPABASE_JWT_SECRET ?? null,
+    internalJwtSecret: data.INTERNAL_JWT_SECRET,
+    roleCacheTtlMs: data.ROLE_CACHE_TTL_MS,
     upstreams,
     corsOrigins: data.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter((origin) => origin.length > 0),
     upstreamTimeoutMs: data.UPSTREAM_TIMEOUT_MS,

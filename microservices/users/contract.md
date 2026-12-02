@@ -34,7 +34,7 @@ Nothing.
 
 See `docs/contracts/openapi.yaml`, tag `Users`:
 - Public via gateway: `POST /users`, `GET /users/username-available` (no login), `GET`/`PATCH`/`DELETE /users/me`, `PUT`/`DELETE /users/me/address`, `PUT /users/me/avatar`.
-- Internal: `GET /internal/users/{user_id}`, Auth's role lookup for the gateway (`iss` auth).
+- Internal: `GET /internal/users/{user_id}`, the gateway's role lookup (`iss` gateway).
 - Inbound webhook: `POST /webhooks/supabase/email-confirmed`.
 
 Outbound: Supabase Auth admin API (delete user, `display_name`) and Supabase Storage (bucket `avatars`).

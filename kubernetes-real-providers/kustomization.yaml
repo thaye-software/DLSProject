@@ -1,0 +1,88 @@
+# The local cluster with real Stripe and Supabase instead of the fake providers:
+#   payment   -> Stripe (test mode): PaymentIntents, refunds, signed webhooks
+#   users     -> Supabase Auth admin (deletes the login of a deleted account) and Supabase Storage (avatars)
+#   messaging -> Supabase Realtime (broadcasts new chat messages)
+# Notif keeps its fake mailer.
+#
+#   copy providers.env.example to providers.env (gitignored) and fill it in
+#   kubectl apply -k kubernetes-real-providers
+#
+# Back to fake providers: kubectl apply -k kubernetes. Use that one for the verify script and the k6 load
+# test, so they never call Stripe or Supabase. Setup and the Stripe webhook: kubernetes/setupguide.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../kubernetes
+secretGenerator:
+  # The name gets a hash of the content, so changing a key restarts the three Deployments.
+  - name: providers-secret
+    envs:
+      - providers.env
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: payment
+      spec:
+        template:
+          spec:
+            containers:
+              - name: payment
+                env:
+                  - name: PAYMENT_PROVIDER
+                    value: stripe
+                  - name: STRIPE_SECRET_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: STRIPE_SECRET_KEY
+                  - name: STRIPE_WEBHOOK_SECRET
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: STRIPE_WEBHOOK_SECRET
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: users
+      spec:
+        template:
+          spec:
+            containers:
+              - name: users
+                env:
+                  - name: IDENTITY_PROVIDER
+                    value: supabase
+                  - name: SUPABASE_URL
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: SUPABASE_URL
+                  - name: SUPABASE_SERVICE_ROLE_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: SUPABASE_SERVICE_ROLE_KEY
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: messaging
+      spec:
+        template:
+          spec:
+            containers:
+              - name: messaging
+                env:
+                  - name: SUPABASE_URL
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: SUPABASE_URL
+                  - name: SUPABASE_SECRET_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: SUPABASE_SERVICE_ROLE_KEY

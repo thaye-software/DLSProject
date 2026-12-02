@@ -1,0 +1,63 @@
+# frontend pipeline: test ──► publish (pushes to dev/main, or a manual run).
+#                    test = typecheck + build, then unit tests (execute-tests.yml). The frontend has no
+#                    integration tests, is not part of the system tests and has no ZAP scan.
+# Runs only when the frontend (or a stage it uses) changes, so the frontend ships independently.
+#
+# Next.js bakes NEXT_PUBLIC_* into the bundle at build time, so the image is built for one address and one
+# Supabase project. The values come from the repository's Actions variables (Settings -> Secrets and
+# variables -> Actions -> Variables). They are all public (publishable keys, URLs), so they are variables,
+# not secrets. Unset ones build as empty strings.
+name: frontend
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "microservices/frontend/**"
+      - ".github/workflows/frontend.yml"
+      - ".github/workflows/execute-tests.yml"
+      - ".github/workflows/publish-image.yml"
+  pull_request:
+    paths:
+      - "microservices/frontend/**"
+      - ".github/workflows/frontend.yml"
+      - ".github/workflows/execute-tests.yml"
+      - ".github/workflows/publish-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: ./.github/workflows/execute-tests.yml
+    with:
+      service: frontend
+      integration-tests: false
+      system-tests: false
+      # Only for the test build, which is thrown away: the layout creates a Supabase client while Next.js
+      # prerenders, and it throws without a URL and key. The published image gets the real values below.
+      build-env: |
+        NEXT_PUBLIC_SUPABASE_URL=https://ci-placeholder.supabase.co
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      service: frontend
+      build-args: |
+        NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+        NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+        NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
+        NEXT_PUBLIC_BASE_URL=${{ vars.NEXT_PUBLIC_BASE_URL || 'http://localhost:30100' }}

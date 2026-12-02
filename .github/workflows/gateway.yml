@@ -1,0 +1,50 @@
+# gateway pipeline: test ──► publish (pushes to dev/main, or a manual run).
+#                   test = typecheck + build, then unit and system tests in parallel (execute-tests.yml).
+#                   The gateway has no integration tests. It also has no ZAP scan: security-scan.yml starts the
+#                   stack without it, because the gateway needs a SUPABASE_URL that CI does not have.
+# Runs only when the gateway (or a stage it uses) changes, so the gateway ships independently.
+name: gateway
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "microservices/gateway/**"
+      - "microservices/docs/contracts/**"
+      - "microservices/docker-compose.yml"
+      - ".github/workflows/gateway.yml"
+      - ".github/workflows/execute-tests.yml"
+      - ".github/workflows/publish-image.yml"
+  pull_request:
+    paths:
+      - "microservices/gateway/**"
+      - "microservices/docs/contracts/**"
+      - "microservices/docker-compose.yml"
+      - ".github/workflows/gateway.yml"
+      - ".github/workflows/execute-tests.yml"
+      - ".github/workflows/publish-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: ./.github/workflows/execute-tests.yml
+    with:
+      service: gateway
+      integration-tests: false
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      service: gateway

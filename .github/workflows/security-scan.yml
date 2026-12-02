@@ -15,7 +15,7 @@ on:
   workflow_call:
     inputs:
       service:
-        description: Folder under microservices/ (catalog, orders, search, messaging, emails, payments, users or auth)
+        description: Folder under microservices/ (catalog, orders, search, messaging, emails, payments or users)
         required: true
         type: string
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
         description: Service to scan
         required: true
         type: choice
-        options: [catalog, orders, search, messaging, emails, payments, users, auth]
+        options: [catalog, orders, search, messaging, emails, payments, users]
 
 permissions:
   contents: read
@@ -39,6 +39,10 @@ jobs:
         working-directory: microservices
     env:
       SERVICE: ${{ inputs.service }}
+      # ZAP runs with --network=host. Without a fixed port it picks a random one in 32768-61000, the range
+      # Linux also hands out to the services' outgoing connections, and now and then one of those holds it:
+      # ZAP then fails with "Address already in use". 8090 is used by nothing in the stack.
+      ZAP_PORT: "8090"
       # Lowest ZAP risk that fails the gate: 3 High, 2 Medium, 1 Low, 0 Informational.
       ZAP_FAIL_RISK: "2"
       # Every service in the compose files sits behind profiles: ["${START_X:-true}"].
@@ -47,8 +51,8 @@ jobs:
       # Only the services this workflow can scan; their databases and RabbitMQ come in through depends_on.
       # gateway and frontend are left out: the frontend build needs NEXT_PUBLIC_* values and the gateway a
       # SUPABASE_URL, which CI does not have.
-      BACKEND_SERVICES: auth catalog messaging notif orders payment search users
-      # Catalog, Orders, Payment, Users and Auth sign and verify service JWTs with this shared secret.
+      BACKEND_SERVICES: catalog messaging notif orders payment search users
+      # Catalog, Orders, Payment and Users sign and verify service JWTs with this shared secret.
       INTERNAL_JWT_SECRET: ci-only-secret-0123456789abcdef0123456789
       # The user the API scan acts as (the gateway's X-User-Id / X-User-Email).
       ZAP_USER_ID: 0b3c5a1e-7f2d-4c9a-8e61-2d4f7a9b1c03
@@ -66,8 +70,7 @@ jobs:
             catalog)  port=3002 tag=Catalog jwt="orders catalog" ;;  # /internal/reservations
             search)   port=3003 tag=Search  jwt="" ;;
             messaging) port=3004 tag=Messaging jwt="" ;;
-            users)    port=3005 tag=Users   jwt="auth users" ;;     # GET /internal/users/{id}
-            auth)     port=3001 tag=Auth    jwt="" ;;               # GET /verify takes a user token, not a service JWT
+            users)    port=3005 tag=Users   jwt="gateway users" ;;  # GET /internal/users/{id}
             payments) port=3006 tag=Payment jwt="" ;;
             emails)   port=3007 tag=Notif   jwt="" ;;
             *) echo "::error::No ZAP settings for service '$SERVICE'"; exit 1 ;;
@@ -102,12 +105,6 @@ jobs:
           INTERNAL_JWT_SECRET=$INTERNAL_JWT_SECRET
           SUPABASE_WEBHOOK_SECRET=ci-only-webhook-secret-0123456789abcdef
           EOF
-          # No Supabase in CI: the JWKS URL is unreachable and tokens are checked with a legacy HS256 secret.
-          cat > auth/.env <<EOF
-          SUPABASE_URL=http://localhost:9
-          SUPABASE_JWT_SECRET=ci-only-supabase-jwt-secret-0123456789abcdef
-          INTERNAL_JWT_SECRET=$INTERNAL_JWT_SECRET
-          EOF
 
       # Every image builds in parallel (two npm ci each), so one dropped registry connection
       # (npm ECONNRESET) cancels the whole build. Finished layers stay cached, so a retry only
@@ -129,7 +126,7 @@ jobs:
         id: up
         run: |
           docker compose ps
-          for port in 3000 3001 3002 3003 3004 3005 3006 3007; do
+          for port in 3000 3002 3003 3004 3005 3006 3007; do
             curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 3 \
               "http://localhost:$port/health" > /dev/null
             echo "port $port healthy"
@@ -144,6 +141,7 @@ jobs:
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: http://localhost:${{ steps.cfg.outputs.port }}
+          cmd_options: -P ${{ env.ZAP_PORT }}
           allow_issue_writing: false
           artifact_name: zap_baseline_${{ inputs.service }}
 
@@ -217,6 +215,7 @@ jobs:
         with:
           target: /zap/wrk/.zap/${{ inputs.service }}.json
           format: openapi
+          cmd_options: -P ${{ env.ZAP_PORT }}
           allow_issue_writing: false
           artifact_name: zap_api_scan_${{ inputs.service }}
 

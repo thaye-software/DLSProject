@@ -38,7 +38,7 @@ export function customerVisit(data) {
   if (!signedUp) {
     signedUp = group('customer: sign up', () => signUp(customer));
     if (!signedUp) {
-      // Users or Auth did not answer. Try again on the next visit.
+      // Users did not answer. Try again on the next visit.
       think(5, 10);
       return;
     }

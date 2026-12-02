@@ -4,14 +4,13 @@
 
 ## Architecture v3 (target)
 
-**Edge:** User/Admin Frontend --HTTP--> API Gateway (routes). Login, signup and token refresh go straight to Supabase Auth, which issues the user JWTs. For every protected route the gateway asks the Auth service (`GET /verify`, forward-auth), which checks the JWT against Supabase's signing keys and answers `X-User-Id` / `X-User-Email` / `X-User-Role`. The role comes from Users. The frontend also talks to Supabase Realtime (WebSocket, chat), Stripe (Stripe.js payment confirm) and PostHog (analytics).
+**Edge:** User/Admin Frontend --HTTP--> API Gateway (routes). Login, signup and token refresh go straight to Supabase Auth, which issues the user JWTs. The gateway handles all request auth itself: for every protected route it checks the JWT against Supabase's signing keys, then asks Users (`GET /internal/users/{id}`, cached 30 s) for the role and whether the account is deleted or has no profile yet, and forwards `X-User-Id` / `X-User-Email` / `X-User-Role`. The frontend also talks to Supabase Realtime (WebSocket, chat), Stripe (Stripe.js payment confirm) and PostHog (analytics).
 
 **API Gateway (HTTP/REST) routes to:** Search, Users, Editorial, Messaging, Catalog, Auctions, Orders, Payment, Notif/Email.
 
 **Services, stores and external SaaS**
-- Auth: stateless, no DB. Forward-auth for the gateway. Verifies Supabase JWTs (JWKS) and gets the role from Users over HTTP (cached 30 s). Issues no tokens.
 - Search: MongoDB read model + Redis cache.
-- Users: PostgreSQL. Supabase DB webhook (email-confirmed) in, Supabase Storage (avatars).
+- Users: PostgreSQL. Owns the profile and the role; the gateway looks them up over HTTP. Supabase DB webhook (email-confirmed) in, Supabase Storage (avatars).
 - Editorial: MongoDB. Supabase Storage (blog media). Calls Catalog over HTTP.
 - Messaging: MongoDB. Broadcasts via Supabase Realtime. Calls Catalog over HTTP.
 - Catalog: PostgreSQL. Supabase Storage (product images), Cloud AI provider. Callee of HTTP from Editorial, Messaging, Auctions and Orders.

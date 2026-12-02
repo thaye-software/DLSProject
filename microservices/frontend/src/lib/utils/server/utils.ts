@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export async function getAuthUser() {
@@ -12,8 +13,7 @@ export async function getAuthUser() {
     return { user: null, loading: false, role: null, username: null };
   }
 
-  const username = user.user_metadata?.display_name || null;
-  const role = user.app_metadata?.role === "admin" ? "admin" : "customer";
+  const profile = await getMyProfile();
 
-  return { user, loading: false, role, username };
+  return { user, loading: false, role: profile?.role ?? null, username: profile?.username ?? null };
 }

@@ -300,7 +300,7 @@
           ]
         },
         {
-          "name": "Users webhook → 503 (Users not built)",
+          "name": "Users webhook without its secret → 401 from Users",
           "request": {
             "method": "POST",
             "header": [
@@ -321,7 +321,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"routed to Users, which wants the webhook secret (401)\", () => pm.response.to.have.status(401));",
                   "pm.test(\"problem+json\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
                 ]
               }

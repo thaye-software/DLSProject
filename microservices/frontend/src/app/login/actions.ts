@@ -2,6 +2,7 @@
 
 import { LoginSchema } from "./validation";
 
+import { ensureProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { baseUrl } from "@/lib/utils/client/utils";
 
@@ -72,10 +73,10 @@ export async function login(
 
   return {
     success: true,
-    values: { 
-      email, 
-      password, 
-      redirectUrl: redirectUrl || "/", 
+    values: {
+      email,
+      password,
+      redirectUrl: await afterLogin(redirectUrl || "/"),
     },
   };
 }
@@ -92,4 +93,14 @@ async function resendEmailConfirmation(recipientEmail: string, supabase: any): P
   });
   
   if(error) throw error;
+}
+
+async function afterLogin(target: string): Promise<string> {
+  try {
+    const status = await ensureProfile();
+    if (status.kind === "needs_username") return `/welcome?redirect=${encodeURIComponent(target)}`;
+  } catch (e) {
+    console.error("Could not check the profile after login", e);
+  }
+  return target;
 }

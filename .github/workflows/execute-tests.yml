@@ -15,6 +15,21 @@ on:
         description: Folder under microservices/
         required: true
         type: string
+      build-env:
+        description: Env for the build step, one NAME=value per line (the frontend's build needs Supabase values)
+        required: false
+        type: string
+        default: ""
+      integration-tests:
+        description: Run npm run test:integration (the gateway and the frontend have none)
+        required: false
+        type: boolean
+        default: true
+      system-tests:
+        description: Run the whole-stack journeys in microservices/system-tests (the frontend is not part of them)
+        required: false
+        type: boolean
+        default: true
     secrets:
       # Optional: the Stripe and Resend integration tests skip themselves when these are missing.
       STRIPE_SECRET_KEY:
@@ -52,7 +67,11 @@ jobs:
         run: npm run typecheck
 
       - name: Build
-        run: npm run build
+        run: |
+          while IFS= read -r line; do [ -n "$line" ] && export "$line"; done <<< "$BUILD_ENV"
+          npm run build
+        env:
+          BUILD_ENV: ${{ inputs.build-env }}
 
   unit-tests:
     name: Unit tests (${{ inputs.service }})
@@ -84,6 +103,7 @@ jobs:
   integration-tests:
     name: Integration tests (${{ inputs.service }})
     needs: typecheck-build
+    if: ${{ inputs.integration-tests }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -114,4 +134,5 @@ jobs:
 
   system-tests:
     needs: typecheck-build
+    if: ${{ inputs.system-tests }}
     uses: ./.github/workflows/system-tests.yml

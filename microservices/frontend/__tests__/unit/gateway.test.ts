@@ -92,6 +92,26 @@ describe("withLoginRedirect", () => {
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
+  it("sends a signed-in user without a profile to /welcome", async () => {
+    const problem = { type: "https://limitedwatches.dk/problems/profile_required", title: "Profile Required", status: 403 };
+    await expect(
+      withLoginRedirect(async () => {
+        throw new GatewayError(403, problem);
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledWith("/welcome");
+  });
+
+  it("rethrows a 403 that is not about the profile", async () => {
+    const err = new GatewayError(403, { type: "https://limitedwatches.dk/problems/forbidden", title: "Forbidden", status: 403 });
+    await expect(
+      withLoginRedirect(async () => {
+        throw err;
+      }),
+    ).rejects.toBe(err);
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("rethrows other errors", async () => {
     const err = new GatewayError(500, null, "boom");
     await expect(
