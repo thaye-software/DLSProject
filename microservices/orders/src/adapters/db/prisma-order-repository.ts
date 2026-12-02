@@ -137,5 +137,6 @@ export function toOrder(row: OrderRow): Order {
     deliveryAddress: toAddress(row.deliveryAddress),
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
+    paymentIntentId: row.paymentIntentId,
   };
 }

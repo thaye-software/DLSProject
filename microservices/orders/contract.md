@@ -40,7 +40,7 @@ Queue per consumer: `<consumer>.<exchange>`, with a dead-letter queue `.dlq`.
 | `order_cancelled` | `order_id` | `order_id`, `user_id`, `previous_status`, `reason` (`customer_request`\|`admin`), `items: ItemQuantity[]`, `was_paid: bool`, `cancelled_at` | Catalog (release stock), Payment (cancel open PaymentIntent) |
 | `order_expired` | `order_id` | `order_id`, `user_id`, `items: ItemQuantity[]`, `reserved_at`, `expired_at` | Catalog (release stock), Payment (cancel PaymentIntent) |
 | `order_status_changed` | `order_id` | `order_id`, `user_id`, `previous_status`, `status`, `items: ItemQuantity[]`, `changed_by`, `changed_at` | Catalog (put stock back when the order leaves an active status) |
-| `refund_requested` | `order_id` | `refund_request_id`, `order_id`, `user_id`, `amount: Money`, `reason` (`paid_after_expiry`\|`cancelled_after_payment`\|`admin`), `requested_at` | Payment (refund through Stripe) |
+| `refund_requested` | `order_id` | `refund_request_id`, `order_id`, `payment_intent_id` (null for orders paid before Orders stored it), `user_id`, `amount: Money`, `reason` (`paid_after_expiry`\|`cancelled_after_payment`\|`admin`), `requested_at` | Payment (refund through Stripe) |
 
 ### Types
 

@@ -56,6 +56,7 @@ function refundRequested(order: Order, reason: "cancelled_after_payment" | "admi
     data: {
       refund_request_id: newId(),
       order_id: order.id,
+      payment_intent_id: order.paymentIntentId,
       user_id: order.userId,
       amount: dkk(order.totalPriceDkk),
       reason,

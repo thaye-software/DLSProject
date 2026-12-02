@@ -22,10 +22,11 @@ describe("refundPayment (Stripe test mode)", () => {
         payment_method: "pm_card_visa",
         return_url: "https://limitedwatches.dk/checkout/complete",
       });
-      const request = { refundRequestId: randomUUID(), orderId, amount: PAID };
+      const request = { refundRequestId: randomUUID(), orderId, paymentIntentId, amount: PAID };
 
-      const first = await vi.waitFor(() => refundPayment(request, { payments }), SEARCH_LAG);
-      const second = await vi.waitFor(() => refundPayment(request, { payments }), SEARCH_LAG);
+      // Straight after the payment: the PaymentIntent is retrieved by id, so Stripe Search lag does not matter.
+      const first = await refundPayment(request, { payments });
+      const second = await refundPayment(request, { payments });
 
       expect(second).toEqual(first);
       const { data: refunds } = await stripe.refunds.list({ payment_intent: paymentIntentId });
@@ -44,4 +45,26 @@ describe("refundPayment (Stripe test mode)", () => {
     },
     150_000,
   );
+
+  it(
+    "finds the PaymentIntent through Stripe Search when the request names none",
+    async () => {
+      const stripe = new Stripe(secretKey);
+      const payments = new StripePaymentProvider(secretKey);
+      const orderId = randomUUID();
+      const { paymentIntentId } = await payments.createIntent({ orderId, userId: randomUUID(), amount: PAID });
+      await stripe.paymentIntents.confirm(paymentIntentId, { payment_method: "pm_card_visa", return_url: "https://limitedwatches.dk/checkout/complete" });
+      const request = { refundRequestId: randomUUID(), orderId, paymentIntentId: null, amount: PAID };
+
+      const refund = await vi.waitFor(() => refundPayment(request, { payments }), SEARCH_LAG);
+
+      const { data: refunds } = await stripe.refunds.list({ payment_intent: paymentIntentId });
+      expect(refunds.map((stored) => stored.id)).toEqual([refund.refundId]);
+    },
+    150_000,
+  );
+
+  it("treats a PaymentIntent id Stripe does not know as not found", async () => {
+    expect(await new StripePaymentProvider(secretKey).findIntentById("pi_does_not_exist")).toBeNull();
+  });
 });

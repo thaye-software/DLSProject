@@ -38,6 +38,7 @@ describe("decidePaymentComplete", () => {
     const decision = decidePaymentComplete(order, payment, CAUSATION_ID, NOW, ids());
 
     expect(decision.status).toBe("PENDING");
+    expect(decision.paymentIntentId).toBe("pi_3Q0abc");
     expect(decision.publish).toHaveLength(1);
     const [event] = decision.publish;
     expectValidEvent("OrderConfirmedEvent", event);
@@ -69,7 +70,12 @@ describe("decidePaymentComplete", () => {
     expect(decision.status).toBeNull();
     const [event] = decision.publish;
     expectValidEvent("RefundRequestedEvent", event);
-    expect(event?.data).toMatchObject({ reason, amount: { amount_minor: 11_000_000, currency: "DKK" }, order_id: order.id });
+    expect(event?.data).toMatchObject({
+      reason,
+      amount: { amount_minor: 11_000_000, currency: "DKK" },
+      order_id: order.id,
+      payment_intent_id: "pi_3Q0abc",
+    });
     // The refund request id is a new id, not the event's own id.
     expect((event?.data as { refund_request_id: string }).refund_request_id).not.toBe(event?.id);
   });

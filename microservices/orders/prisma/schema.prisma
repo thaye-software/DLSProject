@@ -24,6 +24,8 @@ model Order {
   expiresAt         DateTime?     @map("expires_at")
   // Null for orders created from auction_complete, which have no HTTP request.
   idempotencyKey    String?       @map("idempotency_key") @db.Uuid
+  // From payment_complete, so refund_requested can name the PaymentIntent. Null until paid.
+  paymentIntentId   String?       @map("payment_intent_id") @db.VarChar(255)
   items             OrderItem[]
   deliveryAddress   OrderAddress? @relation("DeliveryAddress", fields: [deliveryAddressId], references: [id])
   billingAddress    OrderAddress? @relation("BillingAddress", fields: [billingAddressId], references: [id])

@@ -65,6 +65,7 @@ export async function createOrder(
       deliveryAddress: request.deliveryAddress,
       createdAt,
       expiresAt,
+      paymentIntentId: null,
     };
     inserted = await orders.insert(order, request.idempotencyKey);
   } catch (error) {

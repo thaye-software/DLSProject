@@ -4,6 +4,8 @@ import type { Order, OrderStatus } from "../../domain/order.js";
 export type Decision = {
   // The order's new status, or null to leave it.
   status: OrderStatus | null;
+  // Stored together with the new status, when the decision confirms a payment.
+  paymentIntentId?: string;
   // Events to publish through the outbox.
   publish: OrderEvent[];
   // What happened, for the log.

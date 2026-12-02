@@ -20,7 +20,7 @@ export class PrismaOrderEventStore implements OrderEventStore {
         // Only from the status the decision was based on; if it moved meanwhile, roll back and let the consumer retry.
         const updated = await tx.order.updateMany({
           where: { id: orderId, status: order.status },
-          data: { status: decision.status },
+          data: { status: decision.status, ...(decision.paymentIntentId ? { paymentIntentId: decision.paymentIntentId } : {}) },
         });
         if (updated.count !== 1) throw new Error(`Order ${orderId} changed while handling ${eventType} ${eventId}`);
       }
