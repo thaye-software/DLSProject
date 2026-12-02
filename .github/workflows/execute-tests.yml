@@ -31,7 +31,8 @@ on:
         type: boolean
         default: true
     secrets:
-      # Optional: the Stripe and Resend integration tests skip themselves when these are missing.
+      # The system tests run Payment against Stripe in test mode and Notif against Resend, and the Payment and
+      # Notif integration tests call them too. A missing key fails those tests with a message naming it.
       STRIPE_SECRET_KEY:
         required: false
       RESEND_API_KEY:
@@ -130,9 +131,13 @@ jobs:
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL || 'onboarding@resend.dev' }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
 
   system-tests:
     needs: typecheck-build
     if: ${{ inputs.system-tests }}
     uses: ./.github/workflows/system-tests.yml
+    secrets:
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}

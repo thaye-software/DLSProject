@@ -82,6 +82,7 @@ describe("Payment's order.events consumer", () => {
     return {
       refund_request_id: refundRequestId,
       order_id: orderId,
+      payment_intent_id: payments.intents.get(orderId)!.paymentIntentId,
       user_id: randomUUID(),
       amount: { amount_minor: 11530000, currency: "DKK" },
       reason: "paid_after_expiry",

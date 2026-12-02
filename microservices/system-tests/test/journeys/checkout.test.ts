@@ -3,8 +3,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Broker, type EventLog } from "../support/broker.js";
 import { availabilityOf, seedProduct } from "../support/catalog.js";
 import { signUp } from "../support/customers.js";
-import { createOrder, placeOrder, startPayment, statusOf, stripeConfirmsPayment, stripeDeclinesPayment, waitForStatus } from "../support/orders.js";
+import { createOrder, placeOrder, startPayment, statusOf, waitForStatus } from "../support/orders.js";
 import { serviceLogs } from "../support/stack.js";
+import { stripeConfirmsPayment, stripeDeclinesPayment } from "../support/stripe.js";
 
 let broker: Broker;
 let orderEvents: EventLog;
@@ -29,10 +30,10 @@ describe("checkout (Orders → Catalog → Payment → Orders → Catalog + Noti
     expect(await availabilityOf(watch.productId)).toBe("reserved");
 
     const payment = await startPayment(customer, order.order_id);
-    expect(payment.payment_intent_id).toBe(`pi_fake_${order.order_id.replaceAll("-", "")}`);
+    expect(payment.payment_intent_id).toMatch(/^pi_/);
     expect(payment.amount).toEqual({ amount_minor: 4_280_000, currency: "DKK" });
 
-    await stripeConfirmsPayment(broker, payment, customer);
+    await stripeConfirmsPayment(payment);
 
     await waitForStatus(customer.api, order.order_id, "PENDING");
     const confirmed = await orderEvents.first("order_confirmed", (data) => data.order_id === order.order_id);
@@ -74,7 +75,7 @@ describe("checkout (Orders → Catalog → Payment → Orders → Catalog + Noti
     const order = await placeOrder(customer, [watch.productId]);
     const payment = await startPayment(customer, order.order_id);
 
-    await stripeDeclinesPayment(broker, payment, customer);
+    await stripeDeclinesPayment(payment);
 
     await vi.waitFor(
       async () => expect(await serviceLogs("orders")).toMatch(new RegExp(`payment_failed .*order ${order.order_id} payment attempt failed \\(card_declined\\)`)),

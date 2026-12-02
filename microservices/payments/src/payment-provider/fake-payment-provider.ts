@@ -31,6 +31,11 @@ export class FakePaymentProvider implements PaymentProvider {
     return intent;
   }
 
+  async findIntentById(paymentIntentId: string): Promise<FoundPaymentIntent | null> {
+    const intent = [...this.intents.values()].find((candidate) => candidate.paymentIntentId === paymentIntentId);
+    return intent ? { id: intent.paymentIntentId, status: intent.status } : null;
+  }
+
   async findIntentByOrderId(orderId: string): Promise<FoundPaymentIntent | null> {
     const intent = this.intents.get(orderId);
     return intent ? { id: intent.paymentIntentId, status: intent.status } : null;

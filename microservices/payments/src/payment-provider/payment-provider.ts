@@ -41,6 +41,7 @@ export type CreatedRefund = {
 
 export interface PaymentProvider {
   createIntent(intent: NewPaymentIntent): Promise<CreatedPaymentIntent>;
+  findIntentById(paymentIntentId: string): Promise<FoundPaymentIntent | null>;
   findIntentByOrderId(orderId: string): Promise<FoundPaymentIntent | null>;
   cancelIntent(paymentIntentId: string): Promise<CancelIntentResult>;
   refund(refund: NewRefund): Promise<CreatedRefund>;

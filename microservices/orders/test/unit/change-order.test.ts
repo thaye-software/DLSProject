@@ -93,14 +93,27 @@ describe("decideStatusChange", () => {
   });
 
   it("cancels a paid order: order_cancelled (admin, paid) plus a refund of the total", () => {
-    const decision = decideStatusChange(reservedOrder({ status: "SHIPPED" }), "CANCELLED", ADMIN_ID, NOW, ids());
+    const decision = decideStatusChange(reservedOrder({ status: "SHIPPED", paymentIntentId: "pi_3Q0paid" }), "CANCELLED", ADMIN_ID, NOW, ids());
 
     if (decision.kind !== "change") throw new Error("expected a change");
     const [cancelled, refund] = decision.publish;
     expectValid("OrderCancelledEvent", cancelled);
     expectValid("RefundRequestedEvent", refund);
     expect(cancelled?.data).toMatchObject({ reason: "admin", was_paid: true, previous_status: "SHIPPED" });
-    expect(refund?.data).toMatchObject({ reason: "cancelled_after_payment", amount: { amount_minor: 11_530_000, currency: "DKK" } });
+    expect(refund?.data).toMatchObject({
+      reason: "cancelled_after_payment",
+      payment_intent_id: "pi_3Q0paid",
+      amount: { amount_minor: 11_530_000, currency: "DKK" },
+    });
+  });
+
+  it("asks for a refund without a PaymentIntent for an order paid before Orders stored it", () => {
+    const decision = decideStatusChange(reservedOrder({ status: "DELIVERED", paymentIntentId: null }), "REFUNDED", ADMIN_ID, NOW, ids());
+
+    if (decision.kind !== "change") throw new Error("expected a change");
+    const refund = decision.publish[1];
+    expectValid("RefundRequestedEvent", refund);
+    expect(refund?.data).toMatchObject({ payment_intent_id: null });
   });
 
   it("refunds an order: order_status_changed (so Catalog puts the stock back) plus a refund of the total", () => {

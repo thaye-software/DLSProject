@@ -28,6 +28,7 @@ export function decidePaymentComplete(order: Order, payment: PaymentComplete, ca
       // Paid even if expires_at just passed: the sweeper hasn't released the stock yet, so the order can still be fulfilled.
       return {
         status: "PENDING",
+        paymentIntentId: payment.payment_intent_id,
         publish: [
           buildOrderEvent({
             id: newId(),
@@ -55,6 +56,7 @@ export function decidePaymentComplete(order: Order, payment: PaymentComplete, ca
             data: {
               refund_request_id: newId(),
               order_id: order.id,
+              payment_intent_id: payment.payment_intent_id,
               user_id: order.userId,
               // Refund what was actually charged.
               amount: { amount_minor: payment.amount.amount_minor, currency: "DKK" },

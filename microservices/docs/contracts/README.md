@@ -118,7 +118,7 @@ Every message body is a CloudEvent. The AMQP content type is `application/cloude
 | `order_cancelled` | order.events | Orders | **Catalog** releases stock. **Payment** cancels an open PaymentIntent |
 | `order_expired` | order.events | Orders | **Catalog** releases stock. **Payment** cancels the PaymentIntent |
 | `order_status_changed` | order.events | Orders | **Catalog** puts the stock back when an admin moves an order from an active status (PENDING, PROCESSING, SHIPPED, DELIVERED) to RETURNED or REFUNDED. Changes only go forward, so an order never becomes active again |
-| `refund_requested` | order.events | Orders | **Payment** refunds through Stripe |
+| `refund_requested` | order.events | Orders | **Payment** refunds the named PaymentIntent through Stripe |
 | `payment_complete` | payment.events | Payment | **Orders** RESERVED → PENDING plus `order_confirmed`, or `refund_requested` if the order already expired |
 | `payment_failed` | payment.events | Payment | **Orders** records the attempt (order stays RESERVED, so the customer can retry) |
 | `payment_refunded` | payment.events | Payment | **Orders** sets the order to REFUNDED (a no-op if an admin already set it) |

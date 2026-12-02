@@ -43,7 +43,7 @@ function confirm(order: Order): Decision {
     causationId: null,
     data: orderConfirmedData(order, new Date()),
   });
-  return { status: "PENDING", publish: [event], note: "confirmed" };
+  return { status: "PENDING", paymentIntentId: "pi_3Q0stored", publish: [event], note: "confirmed" };
 }
 
 const outboxFor = (orderId: string) =>
@@ -67,7 +67,7 @@ describe("PrismaOrderEventStore.apply", () => {
     });
 
     expect(result).toEqual({ kind: "applied", note: "confirmed" });
-    expect((await orders.findById(order.id))?.status).toBe("PENDING");
+    expect(await orders.findById(order.id)).toMatchObject({ status: "PENDING", paymentIntentId: "pi_3Q0stored" });
     const outbox = await outboxFor(order.id);
     expect(outbox).toHaveLength(1);
     expect(outbox[0]).toMatchObject({ id: published[0]!.id, type: "order_confirmed", publishedAt: null });

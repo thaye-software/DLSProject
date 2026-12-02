@@ -17,8 +17,8 @@ async function providerWithIntent(status?: string) {
   return payments;
 }
 
-function request(amount = PAID) {
-  return { refundRequestId: REFUND_REQUEST_ID, orderId: ORDER_ID, amount };
+function request(amount = PAID, paymentIntentId: string | null = PAYMENT_INTENT_ID) {
+  return { refundRequestId: REFUND_REQUEST_ID, orderId: ORDER_ID, paymentIntentId, amount };
 }
 
 describe("refundPayment", () => {
@@ -37,6 +37,26 @@ describe("refundPayment", () => {
     expect([...payments.refunds.values()]).toEqual([
       { refundId: expect.stringMatching(/^re_/), paymentIntentId: PAYMENT_INTENT_ID, amount: partOfThePayment },
     ]);
+  });
+
+  it("R6: retrieves the named PaymentIntent instead of searching for the order, so a new payment is found at once", async () => {
+    const payments = await providerWithIntent("succeeded");
+    const search = vi.spyOn(payments, "findIntentByOrderId");
+
+    await refundPayment(request(), { payments });
+
+    expect(search).not.toHaveBeenCalled();
+    expect(payments.refunds.size).toBe(1);
+  });
+
+  it("R7: searches by order id when the request names no PaymentIntent (orders paid before Orders stored it)", async () => {
+    const payments = await providerWithIntent("succeeded");
+    const retrieve = vi.spyOn(payments, "findIntentById");
+
+    await refundPayment(request(PAID, null), { payments });
+
+    expect(retrieve).not.toHaveBeenCalled();
+    expect([...payments.refunds.values()]).toEqual([expect.objectContaining({ paymentIntentId: PAYMENT_INTENT_ID })]);
   });
 
   it("R2: the same refund request twice reuses the idempotency key, so only one refund exists", async () => {

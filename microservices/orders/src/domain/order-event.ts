@@ -29,6 +29,7 @@ export type OrderEventData = {
   refund_requested: {
     refund_request_id: string;
     order_id: string;
+    payment_intent_id: string | null;
     user_id: string;
     amount: Money;
     reason: "paid_after_expiry" | "cancelled_after_payment" | "admin";

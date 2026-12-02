@@ -9,7 +9,12 @@ export function refundPaymentListener({ payments }: { payments: PaymentProvider 
   return {
     refund_requested: handleEvent(refundRequestedDataSchema, async (request) => {
       const { refundId } = await refundPayment(
-        { refundRequestId: request.refund_request_id, orderId: request.order_id, amount: request.amount },
+        {
+          refundRequestId: request.refund_request_id,
+          orderId: request.order_id,
+          paymentIntentId: request.payment_intent_id,
+          amount: request.amount,
+        },
         { payments },
       );
       logger.info({ orderId: request.order_id, refundId }, "Order refunded");

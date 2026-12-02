@@ -1,24 +1,18 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { Broker } from "../support/broker.js";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { availabilityOf, seedProduct } from "../support/catalog.js";
 import { signUp, signUpAdmin, type Customer } from "../support/customers.js";
-import { placeOrder, startPayment, stripeConfirmsPayment, waitForStatus } from "../support/orders.js";
+import { placeOrder, startPayment, waitForStatus } from "../support/orders.js";
+import { stripeConfirmsPayment } from "../support/stripe.js";
 
-let broker: Broker;
 let admin: Customer;
 
 beforeAll(async () => {
-  broker = await Broker.connect();
   admin = await signUpAdmin();
-});
-
-afterAll(async () => {
-  await broker.close();
 });
 
 async function paidOrder(customer: Customer, productId: string): Promise<string> {
   const order = await placeOrder(customer, [productId]);
-  await stripeConfirmsPayment(broker, await startPayment(customer, order.order_id), customer);
+  await stripeConfirmsPayment(await startPayment(customer, order.order_id));
   await waitForStatus(customer.api, order.order_id, "PENDING");
   return order.order_id;
 }

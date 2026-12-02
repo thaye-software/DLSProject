@@ -1959,6 +1959,12 @@ components:
         order_id:
           type: string
           format: uuid
+        payment_intent_id:
+          type:
+            - string
+            - "null"
+          pattern: "^pi_"
+          description: "The Stripe PaymentIntent to refund, from the order's payment_complete. Null only for orders paid before Orders stored it; Payment then finds it through Stripe Search."
         user_id:
           type: string
           format: uuid
@@ -1977,6 +1983,7 @@ components:
       required:
         - refund_request_id
         - order_id
+        - payment_intent_id
         - user_id
         - amount
         - reason
@@ -2750,7 +2757,7 @@ components:
     RefundRequested:
       name: refund_requested
       title: refund_requested
-      summary: "Money must go back: a payment arrived after the order expired, a paid order was cancelled, or an admin set an order to REFUNDED. Payment finds the PaymentIntent in Stripe by metadata.order_id; Orders does not store it."
+      summary: "Money must go back: a payment arrived after the order expired, a paid order was cancelled, or an admin set an order to REFUNDED. It names the PaymentIntent, which Orders stores from payment_complete, so Payment refunds it without Stripe Search (which lags behind new PaymentIntents)."
       contentType: application/cloudevents+json
       payload:
         "$ref": "#/components/schemas/RefundRequestedEvent"
@@ -2775,6 +2782,7 @@ components:
             data:
               refund_request_id: d4c3b2a1-0f9e-4d8c-b7a6-5f4e3d2c1b0a
               order_id: f47ac10b-58cc-4372-a567-0e02b2c3d479
+              payment_intent_id: pi_3QxAbC2eZvKYlo2C1a2b3c4d
               user_id: "2b6f0c1e-4d53-4a8e-9a39-1f0f6b3c7a11"
               amount:
                 amount_minor: 11530000

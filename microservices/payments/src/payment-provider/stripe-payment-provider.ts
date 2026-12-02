@@ -44,6 +44,19 @@ export class StripePaymentProvider implements PaymentProvider {
     };
   }
 
+  async findIntentById(paymentIntentId: string): Promise<FoundPaymentIntent | null> {
+    try {
+      const intent = await callDependency("Stripe retrieve PaymentIntent", { paymentIntentId }, () =>
+        this.stripe.paymentIntents.retrieve(paymentIntentId),
+      );
+      return { id: intent.id, status: intent.status };
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      if (cause instanceof Stripe.errors.StripeInvalidRequestError && cause.code === "resource_missing") return null;
+      throw error;
+    }
+  }
+
   async findIntentByOrderId(orderId: string): Promise<FoundPaymentIntent | null> {
     const {
       data: [intent],

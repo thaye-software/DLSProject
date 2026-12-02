@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Broker, type EventLog } from "../support/broker.js";
 import { availabilityOf, seedProduct } from "../support/catalog.js";
 import { signUp } from "../support/customers.js";
-import { createOrder, placeOrder, startPayment, stripeConfirmsPayment, waitForStatus } from "../support/orders.js";
+import { createOrder, placeOrder, startPayment, waitForStatus } from "../support/orders.js";
+import { stripeChargesCard, stripeConfirmsPayment, stripeRefundsOf, stripeSendsWebhook } from "../support/stripe.js";
 
 let broker: Broker;
 let orderEvents: EventLog;
@@ -62,7 +63,7 @@ describe("cancelling an unpaid order (Orders → Catalog + Payment)", () => {
   it("refuses a customer's cancel once the order is paid with 409", async () => {
     const customer = await signUp();
     const order = await placeOrder(customer, [(await seedProduct()).productId]);
-    await stripeConfirmsPayment(broker, await startPayment(customer, order.order_id), customer);
+    await stripeConfirmsPayment(await startPayment(customer, order.order_id));
     await waitForStatus(customer.api, order.order_id, "PENDING");
 
     const response = await customer.api.call("POST", `/orders/${order.order_id}/cancel`);
@@ -81,16 +82,22 @@ describe("cancelling an unpaid order (Orders → Catalog + Payment)", () => {
     expect((await owner.api.call("GET", `/orders/${order.order_id}`)).body.status).toBe("RESERVED");
   });
 
-  it("asks Payment to refund a payment that lands after the customer cancelled", async () => {
+  it("refunds a payment whose webhook lands after the customer cancelled", async () => {
     const customer = await signUp();
     const order = await placeOrder(customer, [(await seedProduct()).productId]);
     const payment = await startPayment(customer, order.order_id);
+    const charge = await stripeChargesCard(payment);
     await customer.api.call("POST", `/orders/${order.order_id}/cancel`);
 
-    await stripeConfirmsPayment(broker, payment, customer);
+    await stripeSendsWebhook(charge);
 
     const refund = await orderEvents.first("refund_requested", (data) => data.order_id === order.order_id);
-    expect(refund.data).toMatchObject({ reason: "cancelled_after_payment", amount: { amount_minor: order.totals.total.amount_minor, currency: "DKK" } });
+    const total = order.totals.total.amount_minor;
+    expect(refund.data).toMatchObject({ reason: "cancelled_after_payment", amount: { amount_minor: total, currency: "DKK" } });
     expect((await customer.api.call("GET", `/orders/${order.order_id}`)).body.status).toBe("CANCELLED");
+    await vi.waitFor(
+      async () => expect(await stripeRefundsOf(payment.payment_intent_id)).toEqual([expect.objectContaining({ amount: total, currency: "dkk", status: "succeeded" })]),
+      { timeout: 20_000, interval: 1000 },
+    );
   });
 });

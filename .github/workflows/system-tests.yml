@@ -1,4 +1,4 @@
-# Starts every microservice together with docker compose (fake Stripe, Resend and Supabase) and runs the
+# Starts every microservice together with docker compose (Stripe in test mode, Resend, fake Supabase) and runs the
 # cross-service journeys in microservices/system-tests against it: checkout, cancellation, fulfilment,
 # account deletion, search and messaging, each with its failure paths.
 #
@@ -9,6 +9,13 @@ name: system-tests
 
 on:
   workflow_call:
+    secrets:
+      STRIPE_SECRET_KEY:
+        required: false
+      RESEND_API_KEY:
+        required: false
+      RESEND_FROM_EMAIL:
+        required: false
   push:
     branches: [dev, main]
     paths:
@@ -31,6 +38,12 @@ jobs:
     defaults:
       run:
         working-directory: microservices/system-tests
+    # Payment uses the Stripe key, Notif the Resend ones, and the tests pay orders with the Stripe key.
+    # `npm run stack:up` stops with a message naming any that is missing, and refuses a live Stripe key.
+    env:
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
     steps:
       - uses: actions/checkout@v7
 

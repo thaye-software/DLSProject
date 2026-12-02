@@ -10,9 +10,8 @@ import { assertConsumerTopology } from "../../src/rabbitmq/topology.js";
 import { ResendMailer } from "../../src/mailer/resend-mailer.js";
 import { sendOrderConfirmation } from "../../src/order-confirmation/order-confirmation-service.js";
 import { orderConfirmedEvent } from "../fixtures/order-confirmed.js";
+import { resendTestEnv } from "../support/resend-env.js";
 
-const apiKey = process.env.RESEND_API_KEY;
-const fromEmail = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
 const QUEUE = "notif.order.events";
 
 let container: StartedRabbitMQContainer;
@@ -29,8 +28,8 @@ afterAll(async () => {
 });
 
 describe("order_confirmed → order confirmation email", () => {
-  it.skipIf(!apiKey)("sends the contract's example event through Resend and acks it", async () => {
-    const mailer = new ResendMailer({ apiKey: apiKey!, fromEmail });
+  it("sends the contract's example event through Resend and acks it", async () => {
+    const mailer = new ResendMailer(resendTestEnv());
     const send = vi.spyOn(mailer, "send");
     const broker = await connectToBroker(container.getAmqpUrl());
     const ack = vi.spyOn(broker.channel, "ack");

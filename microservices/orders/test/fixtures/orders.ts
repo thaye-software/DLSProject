@@ -61,6 +61,7 @@ export function reservedOrder(overrides: Partial<Order> = {}): Order {
     deliveryAddress: address,
     createdAt: new Date("2026-10-14T10:00:00Z"),
     expiresAt: new Date("2026-10-14T10:30:00Z"),
+    paymentIntentId: null,
     ...overrides,
   };
 }

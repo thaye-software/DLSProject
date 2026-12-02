@@ -52,4 +52,6 @@ export type Order = {
   deliveryAddress: Address;
   createdAt: Date;
   expiresAt: Date | null;
+  // The Stripe PaymentIntent from payment_complete, so a refund can name it. Null until the order is paid.
+  paymentIntentId: string | null;
 };
