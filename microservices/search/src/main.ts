@@ -36,7 +36,8 @@ await assertConsumerTopology(broker.channel, {
 });
 // One event at a time: handling several at once would reopen small races between events for the same product
 // (an availability change running beside its own product_created, a snapshot beside a brand rename).
-// Catalog's event volume is tiny, so serial handling costs nothing; run one instance.
+// prefetch 1 keeps this pod serial; the queue's single active consumer keeps the other pods idle until this one goes.
+// Catalog's event volume is tiny, so serial handling costs nothing, and searches still scale with the pod count.
 const consumer = await startConsumer(broker.channel, { queue: CATALOG_EVENTS_QUEUE, handlers, prefetch: 1 });
 
 const app = createApp({

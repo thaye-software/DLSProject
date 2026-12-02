@@ -7,7 +7,7 @@ metrics-server (kubernetes/metrics-server) --> CPU and memory per pod
 HorizontalPodAutoscaler (kubernetes/<service>/hpa.yaml) --> sets the Deployment's replicas
 ```
 
-The ten app Deployments scale: gateway, auth, search, catalog, orders, users, messaging, payment, notif and frontend. They are safe to run as several pods. Their RabbitMQ queues are shared, so each message goes to one pod, and the outbox relays and Orders' expiry sweeper use `SKIP LOCKED`. The databases, search-cache, rabbitmq and the monitoring stay at one pod. Each database has one ReadWriteOnce volume, and a second Postgres or MongoDB pod would not replicate the first.
+The ten app Deployments scale: gateway, auth, search, catalog, orders, users, messaging, payment, notif and frontend. They are safe to run as several pods. Their RabbitMQ queues are shared, so each message goes to one pod (search's queue uses single active consumer, so one search pod consumes while the others only serve searches), and the outbox relays and Orders' expiry sweeper use `SKIP LOCKED`. The databases, search-cache, rabbitmq and the monitoring stay at one pod. Each database has one ReadWriteOnce volume, and a second Postgres or MongoDB pod would not replicate the first.
 
 gateway and frontend are not in `kubernetes/kustomization.yaml`, because they use local images. Their HPA comes with `kubectl apply -f kubernetes/gateway` and `kubectl apply -f kubernetes/frontend` ([setupguide.md](setupguide.md#gateway-and-frontend)).
 

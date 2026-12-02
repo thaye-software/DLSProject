@@ -96,7 +96,11 @@ describe("assertConsumerTopology", () => {
     expect(await management("queues/%2F/payment.order.events")).toMatchObject({
       type: "quorum",
       durable: true,
-      arguments: { "x-dead-letter-exchange": "dlx", "x-dead-letter-routing-key": "payment.order.events" },
+      arguments: {
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "payment.order.events",
+        "x-single-active-consumer": true,
+      },
     });
     expect(await management("queues/%2F/payment.order.events.dlq")).toMatchObject({ type: "quorum", durable: true });
     const bindings = await management("queues/%2F/payment.order.events/bindings");
@@ -186,6 +190,28 @@ describe("startConsumer", () => {
 
     await vi.waitFor(async () => expect(await messageCount(queue)).toBe(1), BROKER_WAIT);
     expect(handle).not.toHaveBeenCalled();
+  });
+
+  it("delivers to one pod's consumer at a time, and a waiting one takes over when it goes", async () => {
+    const first = vi.fn(async () => undefined);
+    const second = vi.fn(async () => undefined);
+    const queue = await consume({ order_cancelled: orderHandler(first) });
+    const secondConnection = await connectToBroker(container.getAmqpUrl());
+    try {
+      await assertConsumerTopology(secondConnection.channel, { exchange: ORDER_EVENTS, queue, routingKeys: ["order_cancelled"] });
+      await startConsumer(secondConnection.channel, { queue, handlers: { order_cancelled: orderHandler(second) }, retryDelaysMs: FAST_RETRIES });
+
+      for (let i = 0; i < 5; i += 1) publish("order_cancelled", orderCancelled());
+      await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(5), BROKER_WAIT);
+      expect(second).not.toHaveBeenCalled();
+
+      await closeConsumerSoUnackedMessagesReturn();
+      publish("order_cancelled", orderCancelled());
+      await vi.waitFor(() => expect(second).toHaveBeenCalledOnce(), BROKER_WAIT);
+      expect(first).toHaveBeenCalledTimes(5);
+    } finally {
+      await secondConnection.close().catch(() => undefined);
+    }
   });
 
   it("dead-letters an event type that has no handler", async () => {
