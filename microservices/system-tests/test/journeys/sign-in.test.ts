@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { anonymousVisitor, newIdentity, signUp, signedInAs } from "../support/customers.js";
 import { Gateway } from "../support/gateway.js";
 
-describe("signing in through the gateway (Supabase token + Users profile)", () => {
+describe("signing in through the gateway (token issued by Supabase + Users profile)", () => {
   it("rejects a request without a bearer token with 401", async () => {
     const response = await anonymousVisitor().call("GET", "/orders");
 
@@ -17,8 +17,8 @@ describe("signing in through the gateway (Supabase token + Users profile)", () =
   });
 
   it("lets a new user only create a profile, then everything else", async () => {
-    const identity = newIdentity();
-    const api = signedInAs(identity.id, identity.email);
+    const identity = await newIdentity();
+    const api = signedInAs(identity);
 
     const beforeProfile = await api.call("GET", "/orders");
     expect(beforeProfile.status).toBe(403);
@@ -38,9 +38,9 @@ describe("signing in through the gateway (Supabase token + Users profile)", () =
 
   it("refuses a second profile with a taken username with 409", async () => {
     const first = await signUp();
-    const second = newIdentity();
+    const second = await newIdentity();
 
-    const response = await signedInAs(second.id, second.email).call("POST", "/users", { body: { username: first.username } });
+    const response = await signedInAs(second).call("POST", "/users", { body: { username: first.username } });
 
     expect(response.status).toBe(409);
   });

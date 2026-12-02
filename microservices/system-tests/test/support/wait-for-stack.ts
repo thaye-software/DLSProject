@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { readProviderEnv } from "../../scripts/providers.ts";
+import { checkSupabaseSigning, readProviderEnv } from "../../scripts/providers.ts";
 import { COMPOSE_PROJECT, runningServices, services } from "./stack.js";
 
 const COMPOSE_SERVICES = ["orders", "gateway", "catalog", "search", "messaging", "users", "payment", "notif"];
@@ -7,7 +7,7 @@ const HEALTH_TIMEOUT_MS = 120_000;
 const HEALTH_INTERVAL_MS = 1_000;
 
 export default async function waitForStack(): Promise<void> {
-  readProviderEnv(process.env);
+  await checkSupabaseSigning(readProviderEnv(process.env));
 
   const running = await runningServices();
   const missing = COMPOSE_SERVICES.filter((service) => !running.includes(service));

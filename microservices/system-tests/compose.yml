@@ -1,6 +1,6 @@
 # Layered over ../docker-compose.yml. `environment` wins over each service's env_file, so the stack always
-# runs against Stripe in test mode and Resend with the keys given to `npm run stack:up` (from .env locally,
-# repository secrets in CI), and against a fake Supabase, even on a machine whose .env files hold other values.
+# runs against Stripe in test mode, Resend and Supabase with the keys given to `npm run stack:up` (from .env
+# locally, repository secrets in CI), even on a machine whose .env files hold other values.
 # scripts/stack-up.ts refuses to start the stack when a key is missing or the Stripe key is not a test key.
 x-internal-jwt-secret: &internal-jwt-secret system-tests-only-secret-0123456789abcdef
 
@@ -29,18 +29,22 @@ services:
 
   messaging:
     environment:
-      SUPABASE_URL: ""
-      SUPABASE_SECRET_KEY: ""
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
 
   users:
     environment:
-      IDENTITY_PROVIDER: fake
+      IDENTITY_PROVIDER: supabase
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       INTERNAL_JWT_SECRET: *internal-jwt-secret
       SUPABASE_WEBHOOK_SECRET: system-tests-only-webhook-secret-0123456789
 
   gateway:
     environment:
-      SUPABASE_URL: http://supabase.invalid
-      SUPABASE_JWT_SECRET: system-tests-only-supabase-jwt-secret-0123456789
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_JWT_ISSUER: ""
+      # Only for a project still on the legacy JWT secret. Otherwise the gateway reads the project's signing keys.
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
       INTERNAL_JWT_SECRET: *internal-jwt-secret
       ROLE_CACHE_TTL_MS: "0"

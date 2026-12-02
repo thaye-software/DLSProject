@@ -1,27 +1,31 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
-import { Gateway, supabaseToken } from "./gateway.js";
+import { Gateway } from "./gateway.js";
 import { compose } from "./stack.js";
+import { supabaseSignsUp } from "./supabase.js";
 
-export type Customer = { id: string; email: string; username: string; api: Gateway };
+export type Identity = { id: string; email: string; username: string; accessToken: string };
+export type Customer = Identity & { api: Gateway };
 
 export function anonymousVisitor(): Gateway {
   return new Gateway(null);
 }
 
-export function signedInAs(userId: string, email: string): Gateway {
-  return new Gateway(supabaseToken(userId, email));
+export function signedInAs(identity: Identity): Gateway {
+  return new Gateway(identity.accessToken);
 }
 
-export function newIdentity(): { id: string; email: string; username: string } {
-  const id = randomUUID();
+// A Supabase account without a profile in Users yet, like a visitor who just confirmed their email.
+export async function newIdentity(): Promise<Identity> {
+  const label = randomUUID();
   // Resend's test inbox accepts every +label and reports the email as delivered, so no real person gets mail.
-  return { id, email: `delivered+${id}@resend.dev`, username: `st${id.replaceAll("-", "").slice(0, 16)}` };
+  const user = await supabaseSignsUp(`delivered+${label}@resend.dev`);
+  return { ...user, username: `st${label.replaceAll("-", "").slice(0, 16)}` };
 }
 
 export async function signUp(): Promise<Customer> {
-  const identity = newIdentity();
-  const api = signedInAs(identity.id, identity.email);
+  const identity = await newIdentity();
+  const api = signedInAs(identity);
   const created = await api.call("POST", "/users", { body: { username: identity.username } });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   return { ...identity, api };
