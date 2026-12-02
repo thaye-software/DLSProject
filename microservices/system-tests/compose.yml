@@ -1,5 +1,7 @@
-# Layered over ../docker-compose.yml. `environment` wins over each service's env_file, so the stack runs
-# against fake providers even on a machine whose .env files hold real Stripe, Resend and Supabase keys.
+# Layered over ../docker-compose.yml. `environment` wins over each service's env_file, so the stack always
+# runs against Stripe in test mode and Resend with the keys given to `npm run stack:up` (from .env locally,
+# repository secrets in CI), and against a fake Supabase, even on a machine whose .env files hold other values.
+# scripts/stack-up.ts refuses to start the stack when a key is missing or the Stripe key is not a test key.
 x-internal-jwt-secret: &internal-jwt-secret system-tests-only-secret-0123456789abcdef
 
 services:
@@ -13,12 +15,17 @@ services:
 
   payment:
     environment:
-      PAYMENT_PROVIDER: fake
+      PAYMENT_PROVIDER: stripe
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      # The tests sign the Stripe events they deliver with this secret (test/support/stripe.ts).
+      STRIPE_WEBHOOK_SECRET: whsec_system-tests-only-0123456789abcdef
       INTERNAL_JWT_SECRET: *internal-jwt-secret
 
   notif:
     environment:
-      MAILER: fake
+      MAILER: resend
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
 
   messaging:
     environment:

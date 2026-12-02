@@ -9,7 +9,8 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["test", "vitest.config.ts"]
+  "include": ["scripts", "test", "vitest.config.ts"]
 }

@@ -3,19 +3,19 @@ import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import { StripePaymentProvider } from "../../src/payment-provider/stripe-payment-provider.js";
 import { refundPayment } from "../../src/refund-payment/refund-payment-service.js";
+import { stripeTestKey } from "../support/stripe-key.js";
 
-const secretKey = process.env.STRIPE_SECRET_KEY;
-const isTestModeKey = secretKey?.startsWith("sk_test_") ?? false;
+const secretKey = stripeTestKey();
 // Stripe documents that Search can lag behind writes by up to a minute, and a hit can disappear again on the next query while it catches up.
 const SEARCH_LAG = { timeout: 60_000, interval: 2000 };
 const PAID = { amount_minor: 11530000, currency: "DKK" };
 
-describe.skipIf(!isTestModeKey)("refundPayment (Stripe test mode)", () => {
+describe("refundPayment (Stripe test mode)", () => {
   it(
     "refunds a card payment once, with the refund request id the charge.refunded webhook reads back",
     async () => {
-      const stripe = new Stripe(secretKey!);
-      const payments = new StripePaymentProvider(secretKey!);
+      const stripe = new Stripe(secretKey);
+      const payments = new StripePaymentProvider(secretKey);
       const orderId = randomUUID();
       const { paymentIntentId } = await payments.createIntent({ orderId, userId: randomUUID(), amount: PAID });
       const paid = await stripe.paymentIntents.confirm(paymentIntentId, {

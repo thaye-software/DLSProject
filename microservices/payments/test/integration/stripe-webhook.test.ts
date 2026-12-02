@@ -7,14 +7,14 @@ import { handlePaymentWebhook } from "../../src/payment-webhook/payment-webhook-
 import type { PaymentEvent } from "../../src/shared/payment-event.js";
 import { contractSchema } from "../support/contract.js";
 import { serve } from "../support/serve.js";
+import { stripeTestKey } from "../support/stripe-key.js";
 
-const secretKey = process.env.STRIPE_SECRET_KEY;
-const isTestModeKey = secretKey?.startsWith("sk_test_") ?? false;
+const secretKey = stripeTestKey();
 const WEBHOOK_SECRET = "whsec_integration_test_secret";
 const AMOUNT = { amount_minor: 11530000, currency: "DKK" };
 
 async function startCheckout() {
-  const provider = new StripePaymentProvider(secretKey!);
+  const provider = new StripePaymentProvider(secretKey);
   const order = { orderId: randomUUID(), userId: randomUUID(), amount: AMOUNT };
   const intent = await provider.createIntent(order);
   return { provider, order, paymentIntentId: intent.paymentIntentId };
@@ -22,7 +22,7 @@ async function startCheckout() {
 
 // Stripe.js confirms in the browser; a test card confirmed on the server reaches the same PaymentIntent states.
 async function payWith(paymentIntentId: string, paymentMethod: string) {
-  await new Stripe(secretKey!).paymentIntents
+  await new Stripe(secretKey).paymentIntents
     .confirm(paymentIntentId, { payment_method: paymentMethod, return_url: "https://limitedwatches.dk/checkout/complete" })
     .catch((error: unknown) => {
       if (!(error instanceof Stripe.errors.StripeCardError)) throw error;
@@ -31,7 +31,7 @@ async function payWith(paymentIntentId: string, paymentMethod: string) {
 
 // Stripe can only deliver webhooks to a public URL, so the test fetches the real event and signs it with its own secret.
 async function stripeEventFor(type: string, paymentIntentId: string, since: number): Promise<Stripe.Event> {
-  const stripe = new Stripe(secretKey!);
+  const stripe = new Stripe(secretKey);
   return vi.waitFor(
     async () => {
       const { data } = await stripe.events.list({ type, created: { gte: since }, limit: 100 });
@@ -63,7 +63,7 @@ async function deliver(event: Stripe.Event, provider: StripePaymentProvider) {
   return { response, published };
 }
 
-describe.skipIf(!isTestModeKey)("Stripe webhook with real Stripe test-mode events", () => {
+describe("Stripe webhook with real Stripe test-mode events", () => {
   it("a PaymentIntent from POST /payments paid with a test card becomes a valid DKK payment_complete", async () => {
     const since = Math.floor(Date.now() / 1000) - 5;
     const { provider, order, paymentIntentId } = await startCheckout();

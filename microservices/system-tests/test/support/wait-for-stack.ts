@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { readProviderEnv } from "../../scripts/providers.ts";
 import { COMPOSE_PROJECT, runningServices, services } from "./stack.js";
 
 const COMPOSE_SERVICES = ["orders", "gateway", "catalog", "search", "messaging", "users", "payment", "notif"];
@@ -6,12 +7,14 @@ const HEALTH_TIMEOUT_MS = 120_000;
 const HEALTH_INTERVAL_MS = 1_000;
 
 export default async function waitForStack(): Promise<void> {
+  readProviderEnv(process.env);
+
   const running = await runningServices();
   const missing = COMPOSE_SERVICES.filter((service) => !running.includes(service));
   if (missing.length > 0) {
     throw new Error(
       `Not running in compose project ${COMPOSE_PROJECT}: ${missing.join(", ")}. ` +
-        "Start the fake-provider stack with `npm run stack:up` (stop your own dev stack first, it uses the same ports).",
+        "Start the stack with `npm run stack:up` (stop your own dev stack first, it uses the same ports).",
     );
   }
 

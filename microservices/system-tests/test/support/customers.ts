@@ -15,7 +15,8 @@ export function signedInAs(userId: string, email: string): Gateway {
 
 export function newIdentity(): { id: string; email: string; username: string } {
   const id = randomUUID();
-  return { id, email: `${id}@system-tests.example.com`, username: `st${id.replaceAll("-", "").slice(0, 16)}` };
+  // Resend's test inbox accepts every +label and reports the email as delivered, so no real person gets mail.
+  return { id, email: `delivered+${id}@resend.dev`, username: `st${id.replaceAll("-", "").slice(0, 16)}` };
 }
 
 export async function signUp(): Promise<Customer> {

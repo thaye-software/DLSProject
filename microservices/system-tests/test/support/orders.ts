@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { expect, vi } from "vitest";
-import type { Broker } from "./broker.js";
 import type { Customer } from "./customers.js";
 import type { ApiResponse, Gateway } from "./gateway.js";
 
@@ -47,30 +46,6 @@ export async function statusOf(api: Gateway, orderId: string): Promise<string> {
 
 export async function waitForStatus(api: Gateway, orderId: string, status: string): Promise<void> {
   await vi.waitFor(async () => expect(await statusOf(api, orderId)).toBe(status), { timeout: STATUS_TIMEOUT_MS, interval: 200 });
-}
-
-// Payment runs with PAYMENT_PROVIDER=fake, which has no Stripe webhook route, so the test publishes the
-// payment_complete that Payment would publish after Stripe's payment_intent.succeeded.
-export function stripeConfirmsPayment(broker: Broker, payment: { payment_intent_id: string; order_id: string; amount: { amount_minor: number } }, customer: Customer) {
-  return broker.publish("payment.events", "/services/payment", "payment_complete", payment.order_id, {
-    payment_intent_id: payment.payment_intent_id,
-    order_id: payment.order_id,
-    user_id: customer.id,
-    amount: { amount_minor: payment.amount.amount_minor, currency: "DKK" },
-    paid_at: new Date().toISOString(),
-  });
-}
-
-export function stripeDeclinesPayment(broker: Broker, payment: { payment_intent_id: string; order_id: string; amount: { amount_minor: number } }, customer: Customer) {
-  return broker.publish("payment.events", "/services/payment", "payment_failed", payment.order_id, {
-    payment_intent_id: payment.payment_intent_id,
-    order_id: payment.order_id,
-    user_id: customer.id,
-    amount: { amount_minor: payment.amount.amount_minor, currency: "DKK" },
-    failure_code: "card_declined",
-    failure_message: "Your card was declined.",
-    failed_at: new Date().toISOString(),
-  });
 }
 
 export async function startPayment(customer: Customer, orderId: string): Promise<{ payment_intent_id: string; order_id: string; amount: { amount_minor: number; currency: string } }> {
