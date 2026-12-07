@@ -14,9 +14,15 @@ export type ProductRow = {
   availability: string;
   thumbnailUrl: string | null;
   version: number;
+  productType: string;
+  description: string;
+  visible: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export function productData(product: Product): ProductRow {
+  const writtenAt = new Date();
   return {
     id: product.productId,
     name: product.name,
@@ -28,6 +34,11 @@ export function productData(product: Product): ProductRow {
     availability: product.availability,
     thumbnailUrl: product.thumbnailUrl,
     version: product.version,
+    productType: "watch",
+    description: "",
+    visible: product.availability !== "hidden",
+    createdAt: writtenAt,
+    updatedAt: writtenAt,
   };
 }
 

@@ -10,19 +10,75 @@ datasource db {
 }
 
 model Product {
-  id           String  @id @db.Uuid
-  name         String  @db.VarChar(255)
-  slug         String  @unique @db.VarChar(255)
-  brandName    String? @map("brand_name") @db.VarChar(255)
-  model        String? @db.VarChar(255)
-  priceDkk     BigInt  @map("price_dkk")
+  id           String         @id @db.Uuid
+  name         String         @db.VarChar(255)
+  slug         String         @unique @db.VarChar(255)
+  brandName    String?        @map("brand_name") @db.VarChar(255)
+  model        String?        @db.VarChar(255)
+  priceDkk     BigInt         @map("price_dkk")
   stock        Int
   // available | reserved | sold | hidden, enforced by products_availability_check in the migration.
-  availability String  @db.VarChar(16)
-  thumbnailUrl String? @map("thumbnail_url")
-  version      Int     @default(1)
+  availability String         @db.VarChar(16)
+  thumbnailUrl String?        @map("thumbnail_url")
+  version      Int            @default(1)
+  productType  String         @map("product_type") @db.VarChar(32)
+  description  String         @db.Text
+  // Stored beside availability. hidden still means not visible. A false flag does not change availability.
+  visible      Boolean
+  createdAt    DateTime       @map("created_at")
+  updatedAt    DateTime       @map("updated_at")
+  watch        Watch?
+  images       ProductImage[]
 
   @@map("products")
+}
+
+model Brand {
+  id      String  @id @map("brand_id") @db.Uuid
+  name    String  @db.VarChar(255)
+  slug    String  @unique @db.VarChar(255)
+  watches Watch[]
+
+  @@map("brands")
+}
+
+// serial_number and internal_id stay on this row. They are not part of a ProductSnapshot.
+model Watch {
+  id            String  @id @map("watch_id") @db.Uuid
+  productId     String  @unique @map("product_id") @db.Uuid
+  brandId       String  @map("brand_id") @db.Uuid
+  model         String  @db.VarChar(255)
+  slug          String  @db.VarChar(255)
+  reference     String  @db.VarChar(255)
+  year          Int
+  condition     Int
+  sizeMm        Int?    @map("size_mm")
+  movement      String? @db.VarChar(255)
+  glassType     String? @map("glass_type") @db.VarChar(255)
+  limited       Boolean
+  box           Boolean
+  papers        Boolean
+  braceletType  String? @map("bracelet_type") @db.VarChar(255)
+  braceletColor String? @map("bracelet_color") @db.VarChar(255)
+  dialColor     String? @map("dial_color") @db.VarChar(255)
+  serialNumber  String  @map("serial_number") @db.VarChar(255)
+  internalId    String  @map("internal_id") @db.VarChar(255)
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  brand         Brand   @relation(fields: [brandId], references: [id])
+
+  @@map("watches")
+}
+
+model ProductImage {
+  id          String  @id @map("image_id") @db.Uuid
+  productId   String  @map("product_id") @db.Uuid
+  url         String
+  isThumbnail Boolean @map("is_thumbnail")
+  position    Int     @default(0)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, position])
+  @@map("product_images")
 }
 
 model Reservation {
