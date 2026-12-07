@@ -16,7 +16,8 @@ const FIXTURE_WATCH_ID = "c0a8f1e2-1b3c-4d5e-8f90-a1b2c3d4e5f6";
 const FIXTURE_IMAGE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const FIXTURE_DESCRIPTION = "Full set, 2021, unworn.";
 const WRITTEN_AT = new Date("2026-09-01T10:00:00.000Z");
-const FIXTURE_THUMBNAIL_URL = "https://cdn.example.com/products/126610ln-1.jpg";
+const PLACEHOLDER_THUMBNAIL_URL = "https://cdn.example.com/products/126610ln-1.jpg";
+const FIXTURE_THUMBNAIL_URL = "https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=1200&q=80";
 
 const SUBMARINER_IMAGE =
   "https://images.unsplash.com/photo-1587925358603-c2eea5305bbc?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8d3Jpc3R3YXRjaHxlbnwwfHwwfHx8MA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000";
@@ -239,6 +240,7 @@ export async function seedCatalog(database: Database): Promise<void> {
     await upsertProduct(database, item);
     await ensureWatch(database, item);
     await ensureImages(database, item);
+    await replacePlaceholderImage(database, item);
     await announceCreated(database, item.product.productId);
   }
 }
@@ -309,6 +311,48 @@ async function ensureImages(database: Database, item: SeedWatch): Promise<void> 
       },
     });
   }
+}
+
+// The first seed stored a hostname that does not resolve. Replace that URL once and
+// publish product_updated so Search picks up the new thumbnail. A later seed leaves it.
+async function replacePlaceholderImage(database: Database, item: SeedWatch): Promise<void> {
+  const nextUrl = item.product.thumbnailUrl;
+  if (!nextUrl) return;
+  const productId = item.product.productId;
+  const product = await database.product.findUnique({ where: { id: productId } });
+  if (!product) return;
+  const placeholderImages = await database.productImage.count({ where: { productId, url: PLACEHOLDER_THUMBNAIL_URL } });
+  const thumbnailIsPlaceholder = product.thumbnailUrl === PLACEHOLDER_THUMBNAIL_URL;
+  if (!thumbnailIsPlaceholder && placeholderImages === 0) return;
+
+  await database.product.update({
+    where: { id: productId },
+    data: {
+      ...(thumbnailIsPlaceholder ? { thumbnailUrl: nextUrl } : {}),
+      version: { increment: 1 },
+      updatedAt: new Date(),
+    },
+  });
+  if (placeholderImages > 0) {
+    await database.productImage.updateMany({
+      where: { productId, url: PLACEHOLDER_THUMBNAIL_URL },
+      data: { url: nextUrl },
+    });
+  }
+  await announceUpdated(database, productId);
+}
+
+async function announceUpdated(database: Database, productId: string): Promise<void> {
+  const stored = await new PrismaProductRepository(database).findStoredById(productId);
+  if (!stored) return;
+  const event = productCreatedEvent({
+    id: randomUUID(),
+    time: new Date(),
+    stored,
+    changedBy: PRODUCT_CREATED_CHANGED_BY,
+  });
+  const updated = { ...event, type: "product_updated" as const };
+  await database.outboxEvent.create({ data: { id: updated.id, type: updated.type, payload: updated } });
 }
 
 // One product_created per product. A reservation may change version afterwards;
