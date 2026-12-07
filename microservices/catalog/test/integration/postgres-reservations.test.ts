@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaProductRepository, productData } from "../../src/adapters/db/prisma-product-repository.js";
 import { PrismaReservationStore } from "../../src/adapters/db/prisma-reservation-store.js";
 import { createDatabase, type Database } from "../../src/adapters/db/prisma.js";
-import { seedCatalog, seededProduct, SEEDED_PRODUCT_ID } from "../../src/adapters/db/seed.js";
+import { seedCatalog, seededProduct, SEEDED_CATALOG_SIZE, SEEDED_PRODUCT_ID } from "../../src/adapters/db/seed.js";
 import { getProduct } from "../../src/application/get-product.js";
 import type { ReserveRequest } from "../../src/application/ports/reservation-store.js";
 import { releaseDueReservations } from "../../src/application/release-due-reservations.js";
@@ -144,18 +144,18 @@ function httpCatalog() {
 }
 
 describe("Postgres products, reservations, and the availability outbox", () => {
-  it("inserts one available product from the seed and announces it once", async () => {
+  it("inserts the seeded watches and announces each one once", async () => {
     const before = await database.product.count();
 
     await seedCatalog(database);
     await seedCatalog(database);
 
-    expect(await database.product.count()).toBe(before + 1);
+    expect(await database.product.count()).toBe(before + SEEDED_CATALOG_SIZE);
     expect(await database.product.count({ where: { id: SEEDED_PRODUCT_ID, availability: "available" } })).toBe(1);
     await expect(getProduct(SEEDED_PRODUCT_ID, products)).resolves.toEqual(seededProduct);
-    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(1);
+    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(SEEDED_CATALOG_SIZE);
     expect(await store.events()).toEqual([]);
-    const [announced] = await database.outboxEvent.findMany({ where: { type: "product_created" } });
+    const announced = await createdEvent(database, SEEDED_PRODUCT_ID);
     expect(announced?.payload).toMatchObject({
       type: "product_created",
       source: "/services/catalog",
@@ -183,7 +183,7 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     expect((await store.events()).some((event) => event.type !== "product_availability_changed")).toBe(false);
 
     await seedCatalog(database);
-    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(1);
+    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(SEEDED_CATALOG_SIZE);
     await expect(store.product(SEEDED_PRODUCT_ID)).resolves.toMatchObject({ stock: 0, version: 2, availability: "reserved" });
   });
 
@@ -479,3 +479,11 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     await expect(store.product(product.productId)).resolves.toMatchObject({ stock: 2, version: 3, availability: "available" });
   });
 });
+
+async function createdEvent(database: Database, productId: string) {
+  const rows = await database.outboxEvent.findMany({ where: { type: "product_created" } });
+  return rows.find((row) => {
+    const payload = row.payload as { data?: { product?: { product_id?: string } } };
+    return payload.data?.product?.product_id === productId;
+  });
+}

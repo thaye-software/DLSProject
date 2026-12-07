@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaProductRepository, productData } from "../../src/adapters/db/prisma-product-repository.js";
 import { PrismaReservationStore } from "../../src/adapters/db/prisma-reservation-store.js";
 import { createDatabase, type Database } from "../../src/adapters/db/prisma.js";
-import { seedCatalog, seededProduct, SEEDED_PRODUCT_ID } from "../../src/adapters/db/seed.js";
+import { seedCatalog, seededProduct, SEEDED_CATALOG_SIZE, SEEDED_PRODUCT_ID } from "../../src/adapters/db/seed.js";
 import { startMigratedPostgres } from "../support/postgres.js";
 
 const MIGRATED_AT = new Date("2026-11-23T12:00:00.000Z");
@@ -44,14 +44,14 @@ describe("seed of a product that is already stored", () => {
     expect(row).toMatchObject({ description: "Full set, 2021, unworn.", stock: 0, version: 4, availability: "reserved" });
     expect(row.createdAt.toISOString()).toBe(MIGRATED_AT.toISOString());
     expect(row.updatedAt.toISOString()).toBe(MIGRATED_AT.toISOString());
-    expect(await database.brand.count()).toBe(1);
-    expect(await database.watch.count()).toBe(1);
+    expect(await database.brand.count()).toBe(5);
+    expect(await database.watch.count()).toBe(SEEDED_CATALOG_SIZE);
     await expect(database.watch.findUnique({ where: { productId: SEEDED_PRODUCT_ID } })).resolves.toMatchObject({
       reference: "126610LN",
       serialNumber: "PRIV-SERIAL-126610LN",
     });
     expect(await store.events()).toEqual([]);
-    const [announced] = await database.outboxEvent.findMany({ where: { type: "product_created" } });
+    const announced = await createdEvent(database, SEEDED_PRODUCT_ID);
     expect(announced?.payload).toMatchObject({
       type: "product_created",
       data: {
@@ -74,8 +74,8 @@ describe("seed of a product that is already stored", () => {
     });
     await seedCatalog(database);
 
-    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(1);
-    expect(await database.watch.count()).toBe(1);
+    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(SEEDED_CATALOG_SIZE);
+    expect(await database.watch.count()).toBe(SEEDED_CATALOG_SIZE);
     await expect(database.product.findUnique({ where: { id: SEEDED_PRODUCT_ID } })).resolves.toMatchObject({
       description: "Custom.",
       stock: 3,
@@ -109,3 +109,11 @@ describe("seed of a product that is already stored", () => {
     ]);
   });
 });
+
+async function createdEvent(database: Database, productId: string) {
+  const rows = await database.outboxEvent.findMany({ where: { type: "product_created" } });
+  return rows.find((row) => {
+    const payload = row.payload as { data?: { product?: { product_id?: string } } };
+    return payload.data?.product?.product_id === productId;
+  });
+}
