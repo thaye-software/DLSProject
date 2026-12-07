@@ -110,4 +110,24 @@ describe("catalog.order.events", () => {
     await vi.waitFor(async () => expect(await messageCount(DEAD_LETTER_QUEUE)).toBe(1), BROKER_WAIT);
     expect(handle).not.toHaveBeenCalled();
   });
+
+  it("dead-letters an unknown event type without calling the handler", async () => {
+    const handle = vi.fn(async () => undefined);
+    await consume(handle);
+
+    publisher.sendToQueue(CATALOG_ORDER_EVENTS_QUEUE, Buffer.from(JSON.stringify({ ...cloudEvent(), type: "order_shipped" })), { persistent: true });
+
+    await vi.waitFor(async () => expect(await messageCount(DEAD_LETTER_QUEUE)).toBe(1), BROKER_WAIT);
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it("dead-letters invalid event data without retrying", async () => {
+    const handle = vi.fn(async () => undefined);
+    await consume(handle);
+
+    publisher.sendToQueue(CATALOG_ORDER_EVENTS_QUEUE, Buffer.from(JSON.stringify(cloudEvent({ order_id: "not-a-uuid" }))), { persistent: true });
+
+    await vi.waitFor(async () => expect(await messageCount(DEAD_LETTER_QUEUE)).toBe(1), BROKER_WAIT);
+    expect(handle).not.toHaveBeenCalled();
+  });
 });

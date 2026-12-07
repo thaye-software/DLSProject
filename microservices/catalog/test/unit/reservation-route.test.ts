@@ -1,5 +1,5 @@
 import { SignJWT } from "jose";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInMemoryReservationStore } from "../../src/adapters/memory/in-memory-reservation-store.js";
 import type { ReleaseResult, ReserveRequest, ReserveResult } from "../../src/application/ports/reservation-store.js";
 import { releaseReservation } from "../../src/application/release-reservation.js";
@@ -69,11 +69,12 @@ function catalog(products: Product[], reservations: Reservation[] = [], newId = 
 async function postReservation(
   baseUrl: string,
   body: unknown,
-  { key = ORDER_ID, token = true }: { key?: string | null; token?: boolean | "wrong-issuer" } = {},
+  { key = ORDER_ID, token = true }: { key?: string | null; token?: boolean | "wrong-issuer" | "wrong-audience" } = {},
 ): Promise<Response> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (token === true) headers.authorization = `Bearer ${await serviceToken()}`;
   if (token === "wrong-issuer") headers.authorization = `Bearer ${await serviceToken({ issuer: "payment" })}`;
+  if (token === "wrong-audience") headers.authorization = `Bearer ${await serviceToken({ audience: "orders" })}`;
   if (key !== null) headers["idempotency-key"] = key;
   return fetch(`${baseUrl}/internal/reservations`, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
 }
@@ -168,6 +169,7 @@ describe("POST /internal/reservations", () => {
   it.each([
     { name: "the token is missing", token: false as const },
     { name: "the issuer is not orders", token: "wrong-issuer" as const },
+    { name: "the audience is not catalog", token: "wrong-audience" as const },
   ])("answers 401 when $name", async ({ token }) => {
     const baseUrl = await serve(catalog([watch()]).dependencies);
 
@@ -175,6 +177,53 @@ describe("POST /internal/reservations", () => {
 
     expect(response.status).toBe(401);
     expect((await response.json()).type).toBe("https://limitedwatches.dk/problems/unauthorized");
+  });
+
+  it("answers 401 when the token lives longer than 60 seconds", async () => {
+    const { store, dependencies } = catalog([watch()]);
+    const baseUrl = await serve(dependencies);
+    const iat = Math.floor(Date.now() / 1000);
+    const token = await new SignJWT()
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer("orders")
+      .setAudience("catalog")
+      .setIssuedAt(iat)
+      .setExpirationTime(iat + 61)
+      .sign(new TextEncoder().encode(INTERNAL_JWT_SECRET));
+
+    const response = await fetch(`${baseUrl}/internal/reservations`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": ORDER_ID },
+      body: JSON.stringify(reservedBody),
+    });
+
+    expect(response.status).toBe(401);
+    await expect(store.product(PRODUCT_ID)).resolves.toMatchObject({ stock: 2, version: 1 });
+  });
+
+  it("answers 500 problem+json without the thrown message", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const baseUrl = await serve({
+        reserveStock: async () => {
+          throw new Error("password=secret");
+        },
+      });
+
+      const response = await postReservation(baseUrl, reservedBody);
+
+      expect(response.status).toBe(500);
+      const body = await response.json();
+      expect(body).toMatchObject({
+        type: "https://limitedwatches.dk/problems/internal_error",
+        title: "Internal error",
+        status: 500,
+        detail: "The request could not be completed.",
+      });
+      expect(JSON.stringify(body)).not.toContain("password=secret");
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 });
 

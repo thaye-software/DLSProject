@@ -22,4 +22,12 @@ describe("loadConfig", () => {
       internalJwtSecret: JWT_SECRET_32_CHARS,
     });
   });
+
+  it("rejects a service secret shorter than 32 characters", () => {
+    expect(() => loadConfig({ ...validEnv, INTERNAL_JWT_SECRET: "too-short" })).toThrow(/Invalid environment:[\s\S]*INTERNAL_JWT_SECRET/);
+  });
+
+  it("rejects a database url that is not postgres", () => {
+    expect(() => loadConfig({ ...validEnv, DATABASE_URL: "mysql://catalog:catalog@localhost:5434/catalog" })).toThrow(/DATABASE_URL/);
+  });
 });

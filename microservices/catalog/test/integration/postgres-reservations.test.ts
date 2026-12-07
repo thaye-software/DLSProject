@@ -193,6 +193,12 @@ describe("Postgres products, reservations, and the availability outbox", () => {
 
     await expect(getProduct(visible.productId, products)).resolves.toEqual(visible);
     await expect(getProduct(hidden.productId, products)).resolves.toEqual(hidden);
+    await expect(database.product.findUnique({ where: { id: visible.productId } })).resolves.toMatchObject({
+      visible: true,
+      productType: "watch",
+      description: "",
+    });
+    await expect(database.product.findUnique({ where: { id: hidden.productId } })).resolves.toMatchObject({ visible: false });
   });
 
   it("writes the stock change and one outbox row together when a reserve commits", async () => {
