@@ -1,11 +1,12 @@
 import type { ConfirmChannel } from "amqplib";
 import type { AvailabilityEvent } from "../../domain/availability-event.js";
+import type { ProductCreatedEvent } from "../../domain/product-created-event.js";
 
 export const CATALOG_EVENTS_EXCHANGE = "catalog.events";
 const CONTENT_TYPE = "application/cloudevents+json" as const;
 
-// An outbox row. The payload is the CloudEvent written with the stock change.
-export type StoredEvent = { id: string; type: string; payload: AvailabilityEvent };
+// An outbox row. The payload is the CloudEvent as it was stored.
+export type StoredEvent = { id: string; type: string; payload: AvailabilityEvent | ProductCreatedEvent };
 
 export type EventPublisher = {
   // Resolves once RabbitMQ has confirmed the message.
@@ -18,10 +19,10 @@ export type AvailabilityPublication = {
   contentType: typeof CONTENT_TYPE;
   persistent: true;
   messageId: string;
-  body: AvailabilityEvent;
+  body: StoredEvent["payload"];
 };
 
-// The routing key is the stored event type. The reason stays the one in the outbox payload.
+// The routing key is the stored event type. The body is the CloudEvent from the outbox.
 export function availabilityPublication(event: StoredEvent): AvailabilityPublication {
   return {
     exchange: CATALOG_EVENTS_EXCHANGE,

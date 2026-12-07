@@ -12,6 +12,7 @@ import { releaseDueReservations } from "../../src/application/release-due-reserv
 import { releaseReservation } from "../../src/application/release-reservation.js";
 import { reserveStock, type ReserveStockDependencies } from "../../src/application/reserve-stock.js";
 import { availabilityEvent } from "../../src/domain/availability-event.js";
+import { PRODUCT_CREATED_CHANGED_BY } from "../../src/domain/product-created-event.js";
 import type { Product } from "../../src/domain/product.js";
 import type { Reservation } from "../../src/domain/reservation.js";
 import { INTERNAL_JWT_SECRET, serve } from "../support/serve.js";
@@ -143,7 +144,7 @@ function httpCatalog() {
 }
 
 describe("Postgres products, reservations, and the availability outbox", () => {
-  it("inserts one available product from the seed", async () => {
+  it("inserts one available product from the seed and announces it once", async () => {
     const before = await database.product.count();
 
     await seedCatalog(database);
@@ -152,6 +153,38 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     expect(await database.product.count()).toBe(before + 1);
     expect(await database.product.count({ where: { id: SEEDED_PRODUCT_ID, availability: "available" } })).toBe(1);
     await expect(getProduct(SEEDED_PRODUCT_ID, products)).resolves.toEqual(seededProduct);
+    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(1);
+    expect(await store.events()).toEqual([]);
+    const [announced] = await database.outboxEvent.findMany({ where: { type: "product_created" } });
+    expect(announced?.payload).toMatchObject({
+      type: "product_created",
+      source: "/services/catalog",
+      subject: SEEDED_PRODUCT_ID,
+      correlationid: SEEDED_PRODUCT_ID,
+      causationid: null,
+      data: {
+        changed_by: PRODUCT_CREATED_CHANGED_BY,
+        product: {
+          product_id: SEEDED_PRODUCT_ID,
+          version: 1,
+          stock: 1,
+          description: "Full set, 2021, unworn.",
+          price: { amount_minor: 11_500_000, currency: "DKK" },
+          watch: { reference: "126610LN", brand: { slug: "rolex" } },
+          images: [{ url: seededProduct.thumbnailUrl, is_thumbnail: true }],
+        },
+      },
+    });
+    expect(JSON.stringify(announced?.payload)).not.toContain("PRIV-");
+
+    const { orderId, result } = await reserve(seededProduct);
+    expect(result.outcome).toBe("reserved");
+    expect(await eventsFor(orderId)).toHaveLength(1);
+    expect((await store.events()).some((event) => event.type !== "product_availability_changed")).toBe(false);
+
+    await seedCatalog(database);
+    expect(await database.outboxEvent.count({ where: { type: "product_created" } })).toBe(1);
+    await expect(store.product(SEEDED_PRODUCT_ID)).resolves.toMatchObject({ stock: 0, version: 2, availability: "reserved" });
   });
 
   it("reads a stored product, including a hidden one", async () => {

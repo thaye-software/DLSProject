@@ -101,7 +101,11 @@ export class PrismaReservationStore implements ReservationStore {
   }
 
   async events(): Promise<readonly AvailabilityEvent[]> {
-    const rows = await this.database.outboxEvent.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    // product_created shares this table. Reservation checks only read availability rows.
+    const rows = await this.database.outboxEvent.findMany({
+      where: { type: "product_availability_changed" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
     return rows.map((row) => storedEventSchema.parse(row.payload));
   }
 }
