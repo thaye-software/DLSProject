@@ -1,9 +1,11 @@
 # Microservices
 
-Node/TypeScript services, one folder each with a `Dockerfile` and a `README.md` (interface, env) or contract file. Contracts: [`docs/contracts/`](docs/contracts/README.md).
+Node/TypeScript services, one folder each with a `Dockerfile`, a `README.md` (interface, env) and a `.env.example`. Contracts: [`docs/contracts/`](docs/contracts/README.md).
 
 | Service | Folder | Store | Compose port | k8s NodePort |
 |---|---|---|---|---|
+| Frontend | `frontend/` | none | 3100 | 30100 |
+| Gateway | `gateway/` | none | 8000 | 30080 |
 | Orders | `orders/` | Postgres | 3000 | 30000 |
 | Catalog | `catalog/` | Postgres | 3002 | 30002 |
 | Search | `search/` | MongoDB + Redis | 3003 | 30003 |
@@ -25,22 +27,22 @@ macOS:
 
 ```bash
 cp -n .env.example .env
-for s in orders payments emails search messaging users gateway; do cp -n $s/.env.example $s/.env; done
+for s in orders catalog payments emails search messaging users gateway frontend; do cp -n $s/.env.example $s/.env; done
 ```
 
 Windows:
 
 ```powershell
 if (-not (Test-Path .env)) { cp .env.example .env }
-foreach ($s in 'orders','payments','emails','search','messaging','users','gateway') { if (-not (Test-Path $s/.env)) { cp $s/.env.example $s/.env } }
+foreach ($s in 'orders','catalog','payments','emails','search','messaging','users','gateway','frontend') { if (-not (Test-Path $s/.env)) { cp $s/.env.example $s/.env } }
 ```
 
 Then edit them:
 
-- Run without external accounts: `PAYMENT_PROVIDER=fake` (payments), `MAILER=fake` (emails), `IDENTITY_PROVIDER=fake` (users).
+- Run without external accounts: `PAYMENT_PROVIDER=fake` (payments), `MAILER=fake` (emails), `IDENTITY_PROVIDER=fake` (users). The gateway always needs a real `SUPABASE_URL`, so without one nothing that needs a login works.
 - `INTERNAL_JWT_SECRET`: the same value of 32+ characters in orders, catalog, payments, users and gateway.
 - `SUPABASE_WEBHOOK_SECRET` (users): 32+ characters.
-- Catalog has no example: create `catalog/.env` with `PORT=3002` and `INTERNAL_JWT_SECRET`.
+- `frontend/.env`: the `NEXT_PUBLIC_*` values are baked into the image, so run `docker compose up --build` after changing them.
 
 ```bash
 docker compose up --build -d

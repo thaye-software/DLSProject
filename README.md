@@ -12,7 +12,9 @@ Limited Watches, an online watch shop, migrated from a Next.js monolith to micro
 
 ## Architecture
 
-Frontend → API gateway (not built yet) → services over HTTP. Services talk asynchronously over RabbitMQ (one exchange per publisher) and own their datastores. Supabase handles login, Stripe payments, Resend email.
+Frontend → API gateway → services over HTTP. The gateway verifies the Supabase JWT on every protected route and asks Users for the role. Services talk asynchronously over RabbitMQ (one exchange per publisher) and own their datastores. Supabase handles login, Stripe payments, Resend email.
+
+Built so far: gateway, frontend, Orders, Catalog, Search, Messaging, Users, Payment and Notif. Editorial and Auctions are not built yet.
 
 - Service boundaries, sync/async choices and events: [`CLAUDE.md`](CLAUDE.md)
 - Domain terms: [`CONTEXT.md`](CONTEXT.md)
