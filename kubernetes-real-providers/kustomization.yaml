@@ -2,7 +2,8 @@
 #   payment   -> Stripe (test mode): PaymentIntents, refunds, signed webhooks
 #   users     -> Supabase Auth admin (deletes the login of a deleted account) and Supabase Storage (avatars)
 #   messaging -> Supabase Realtime (broadcasts new chat messages)
-# Notif keeps its fake mailer.
+#   gateway   -> Supabase's legacy JWT secret, for a project that still signs tokens with it
+#   notif     -> Resend (order confirmation emails)
 #
 #   copy providers.env.example to providers.env (gitignored) and fill it in
 #   kubectl apply -k kubernetes-real-providers
@@ -14,7 +15,7 @@ kind: Kustomization
 resources:
   - ../kubernetes
 secretGenerator:
-  # The name gets a hash of the content, so changing a key restarts the three Deployments.
+  # The name gets a hash of the content, so changing a key restarts the five Deployments.
   - name: providers-secret
     envs:
       - providers.env
@@ -86,3 +87,43 @@ patches:
                       secretKeyRef:
                         name: providers-secret
                         key: SUPABASE_SERVICE_ROLE_KEY
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gateway
+      spec:
+        template:
+          spec:
+            containers:
+              - name: gateway
+                env:
+                  - name: SUPABASE_JWT_SECRET
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: SUPABASE_JWT_SECRET
+                        optional: true
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: notif
+      spec:
+        template:
+          spec:
+            containers:
+              - name: notif
+                env:
+                  - name: MAILER
+                    value: resend
+                  - name: RESEND_API_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: RESEND_API_KEY
+                  - name: RESEND_FROM_EMAIL
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: RESEND_FROM_EMAIL
