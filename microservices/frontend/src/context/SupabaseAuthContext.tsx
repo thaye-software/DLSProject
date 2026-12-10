@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { loadMyProfile } from "@/app/actions/profile";
-import type { User } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 
 interface AuthContextType {
   user: User | null;
@@ -72,7 +72,7 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     initialize();
     
     // Listen for auth state changes
-    const { data: listener } = supabase.auth.onAuthStateChange(async (event: any, session: any) => {
+    const { data: listener } = supabase.auth.onAuthStateChange(async (_event: AuthChangeEvent, session: Session | null) => {
       // Standard auth change
       if (mounted) {
         await fetchUserData(session?.user ?? null);

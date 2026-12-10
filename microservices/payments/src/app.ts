@@ -42,10 +42,15 @@ export function createApp({ isBrokerConnected, createPaymentSession, stripeWebho
 }
 
 const invalidJsonHandler: ErrorRequestHandler = (error, request, response, next) => {
-  if (error?.type !== "entity.parse.failed") {
+  if (bodyParserErrorType(error) !== "entity.parse.failed") {
     logger.error({ err: error }, "Unhandled request error");
     next(error);
     return;
   }
   sendValidationProblem(response, request.path, "Request body must be valid JSON.");
 };
+
+// body-parser marks its errors with a type, e.g. "entity.parse.failed" for malformed JSON.
+function bodyParserErrorType(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "type" in error ? error.type : undefined;
+}

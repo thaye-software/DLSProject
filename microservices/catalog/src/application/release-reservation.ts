@@ -2,7 +2,7 @@ import { availabilityEvent, type AvailabilityEvent } from "../domain/availabilit
 import type { Product } from "../domain/product.js";
 import type { Reservation } from "../domain/reservation.js";
 import { copyHeldProduct, productIsHeld } from "./held-product.js";
-import type { ReleaseDecision, ReleaseResult, ReservationStore } from "./ports/reservation-store.js";
+import type { ReleaseDecision, ReleaseResult } from "./ports/reservation-store.js";
 import type { ReserveStockDependencies } from "./reserve-stock.js";
 
 // An active reservation's quantities come back once. Confirmed, released, and unknown orders do not move stock.

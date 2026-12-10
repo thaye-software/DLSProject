@@ -1,5 +1,5 @@
 # gateway pipeline: test ──► publish (pushes to dev/main, or a manual run).
-#                   test = typecheck + build, then unit and system tests in parallel (execute-tests.yml).
+#                   test = typecheck + lint + build, then unit and system tests in parallel (execute-tests.yml).
 #                   The gateway has no integration tests. It also has no ZAP scan: security-scan.yml starts the
 #                   stack without it, because the gateway needs a SUPABASE_URL that CI does not have.
 # Runs only when the gateway (or a stage it uses) changes, so the gateway ships independently.
@@ -40,8 +40,6 @@ jobs:
       integration-tests: false
     secrets:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}

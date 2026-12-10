@@ -1,6 +1,6 @@
 import type { StartedRedisContainer } from "@testcontainers/redis";
 import { createClient } from "redis";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectToRedis, type RedisCache } from "../../src/adapters/redis/redis-search-cache.js";
 import { cacheKey } from "../../src/application/search-listings.js";
 import type { SearchQuery, SearchResult } from "../../src/domain/listing.js";

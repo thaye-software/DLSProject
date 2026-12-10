@@ -324,11 +324,11 @@ function sendValidationProblem(response: Response, instance: string, detail: str
 
 // Errors from the body parsers: malformed JSON and bodies over the limit.
 const bodyErrorHandler: ErrorRequestHandler = (error, request, response, next) => {
-  if (error?.type === "entity.parse.failed") {
+  if (bodyParserErrorType(error) === "entity.parse.failed") {
     sendValidationProblem(response, request.path, "Request body must be valid JSON.");
     return;
   }
-  if (error?.type === "entity.too.large") {
+  if (bodyParserErrorType(error) === "entity.too.large") {
     sendProblem(response, {
       code: "payload_too_large",
       title: "Request body too large",
@@ -340,6 +340,11 @@ const bodyErrorHandler: ErrorRequestHandler = (error, request, response, next) =
   }
   next(error);
 };
+
+// body-parser marks its errors with a type, e.g. "entity.parse.failed" for malformed JSON.
+function bodyParserErrorType(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "type" in error ? error.type : undefined;
+}
 
 // Express 5 forwards rejected route promises here, e.g. when the database is down.
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {

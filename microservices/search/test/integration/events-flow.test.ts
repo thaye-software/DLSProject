@@ -15,7 +15,7 @@ import type { SearchQuery } from "../../src/domain/listing.js";
 import { asyncApi } from "../support/contract.js";
 import { startMongo, startRedis, type TestMongo } from "../support/containers.js";
 import { startRabbitMq } from "../support/rabbitmq.js";
-import { BRAND_ID, OTHER_PRODUCT_ID, PRODUCT_ID, snapshot } from "../fixtures/products.js";
+import { BRAND_ID, OTHER_PRODUCT_ID, snapshot } from "../fixtures/products.js";
 
 const BROKER_WAIT = { timeout: 15_000 };
 const ALL: SearchQuery["availability"] = ["available", "reserved", "sold"];

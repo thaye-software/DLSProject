@@ -1,7 +1,5 @@
 export type ProviderEnv = {
   stripeSecretKey: string;
-  resendApiKey: string;
-  resendFromEmail: string;
   supabaseUrl: string;
   supabaseServiceRoleKey: string;
   supabaseJwtSecret: string | null;
@@ -9,12 +7,10 @@ export type ProviderEnv = {
 
 const WHERE_TO_SET =
   "Locally, put them in microservices/system-tests/.env (copy .env.example). In CI they come from the repository secrets " +
-  "STRIPE_SECRET_KEY, RESEND_API_KEY, RESEND_FROM_EMAIL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_JWT_SECRET.";
+  "STRIPE_SECRET_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_JWT_SECRET.";
 
 export function readProviderEnv(env: NodeJS.ProcessEnv): ProviderEnv {
   const stripeSecretKey = env.STRIPE_SECRET_KEY ?? "";
-  const resendApiKey = env.RESEND_API_KEY ?? "";
-  const resendFromEmail = env.RESEND_FROM_EMAIL ?? "";
   const supabaseUrl = (env.SUPABASE_URL ?? "").replace(/\/+$/, "");
   const supabaseServiceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   const supabaseJwtSecret = env.SUPABASE_JWT_SECRET || null;
@@ -24,18 +20,6 @@ export function readProviderEnv(env: NodeJS.ProcessEnv): ProviderEnv {
     problems.push("STRIPE_SECRET_KEY is not set. Payment creates real PaymentIntents with it, and the tests pay them with Stripe test cards.");
   } else if (!/^(sk|rk)_test_/.test(stripeSecretKey)) {
     problems.push("STRIPE_SECRET_KEY is not a Stripe test-mode key (sk_test_... or rk_test_...). The tests pay orders with it, so they refuse to run against live mode.");
-  }
-
-  if (!resendApiKey) {
-    problems.push("RESEND_API_KEY is not set. Notif sends the order confirmation emails through Resend with it.");
-  } else if (!resendApiKey.startsWith("re_")) {
-    problems.push("RESEND_API_KEY is not a Resend API key (re_...).");
-  }
-
-  if (!resendFromEmail) {
-    problems.push("RESEND_FROM_EMAIL is not set. Notif sends from this address (onboarding@resend.dev works for Resend's test inboxes).");
-  } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(resendFromEmail)) {
-    problems.push("RESEND_FROM_EMAIL is not an email address.");
   }
 
   if (!supabaseUrl) {
@@ -52,13 +36,13 @@ export function readProviderEnv(env: NodeJS.ProcessEnv): ProviderEnv {
 
   if (problems.length > 0) {
     throw new Error(
-      "The system tests run against real Stripe (test mode), Resend and Supabase, and these settings are missing or wrong:\n" +
+      "The system tests run against real Stripe (test mode) and Supabase, and these settings are missing or wrong:\n" +
         problems.map((problem) => `  - ${problem}`).join("\n") +
         `\n${WHERE_TO_SET}`,
     );
   }
 
-  return { stripeSecretKey, resendApiKey, resendFromEmail, supabaseUrl, supabaseServiceRoleKey, supabaseJwtSecret };
+  return { stripeSecretKey, supabaseUrl, supabaseServiceRoleKey, supabaseJwtSecret };
 }
 
 // A project still on the legacy JWT secret publishes no signing keys, so the gateway can only verify its tokens with that secret.
@@ -88,7 +72,7 @@ function isServiceRoleKey(key: string): boolean {
   const payload = key.split(".")[1];
   if (!payload) return false;
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString()).role === "service_role";
+    return (JSON.parse(Buffer.from(payload, "base64url").toString()) as { role?: unknown }).role === "service_role";
   } catch {
     return false;
   }

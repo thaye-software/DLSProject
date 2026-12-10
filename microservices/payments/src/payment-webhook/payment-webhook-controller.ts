@@ -26,7 +26,7 @@ export function paymentWebhookController({
 
     let event: Stripe.Event;
     try {
-      event = Stripe.webhooks.constructEvent(request.body, request.get("stripe-signature") ?? "", webhookSecret);
+      event = Stripe.webhooks.constructEvent(request.body as Buffer, request.get("stripe-signature") ?? "", webhookSecret);
     } catch {
       logger.warn("Rejected Stripe webhook: invalid signature");
       sendProblem(response, {

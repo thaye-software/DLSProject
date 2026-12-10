@@ -1,5 +1,5 @@
 # frontend pipeline: test ──► publish (pushes to dev/main, or a manual run).
-#                    test = typecheck + build, then unit tests (execute-tests.yml). The frontend has no
+#                    test = typecheck + lint + build, then unit tests (execute-tests.yml). The frontend has no
 #                    integration tests, is not part of the system tests and has no ZAP scan.
 # Runs only when the frontend (or a stage it uses) changes, so the frontend ships independently.
 #

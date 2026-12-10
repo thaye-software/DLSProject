@@ -105,7 +105,7 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
 
 //---------------------------- helper functions ----------------------------
 
-async function resendEmailConfirmation(recipientEmail: string, supabase: any): Promise<void> {
+async function resendEmailConfirmation(recipientEmail: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<void> {
   const {error} = await supabase.auth.resend({
     type: "signup",
     email: recipientEmail,

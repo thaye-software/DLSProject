@@ -1,5 +1,5 @@
 # catalog pipeline: test ──► security-scan ──► publish (pushes to dev/main only).
-#                   test = typecheck + build, then unit, integration and system tests in parallel (execute-tests.yml).
+#                   test = typecheck + lint + build, then unit, integration and system tests in parallel (execute-tests.yml).
 # Runs only when catalog (or a stage it uses) changes, so catalog ships independently.
 name: catalog
 
@@ -40,8 +40,6 @@ jobs:
       service: catalog
     secrets:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
