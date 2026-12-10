@@ -60,7 +60,7 @@ An admin does 1 to 3 tasks per round, then 15 to 40 seconds of something else. T
 Some things differ from the real site:
 
 - Nobody can pay, because the fake provider has no Stripe webhook. Customers start a payment and then cancel, which frees the watch. As a result, `PATCH /orders/{id}/status` is never called.
-- Products come from the seed Job ([setupguide.md](setupguide.md#seed-data)): 14 watches with stock 1 to 3, so searches return them and customers who reach for a reserved watch get the expected 409. When the results are empty, users look at the one watch Catalog seeds itself with, plus any `PRODUCT_IDS`.
+- Products come from the seed Job ([setupguide.md](setupguide.md#seed-data)): 14 watches with stock 1 to 3. At the start the test collects every watch Search lists, plus `PRODUCT_IDS` (default: the Rolex Catalog seeds itself with), and users browse, ask about and order those. The search words and brand filters in `data.js` match the seeded watches, with a few that find nothing. A customer who reaches for a reserved watch gets the expected 409.
 - Favorites, product and brand editing, the blog and auctions have no endpoints yet and are not tested.
 
 The users are `loadtest_customer_<n>` and `loadtest_admin_<n>`. Later runs reuse them and add more conversations and cancelled orders. To start clean, run `kubectl delete -k kubernetes`, then `kubectl apply -k kubernetes`.

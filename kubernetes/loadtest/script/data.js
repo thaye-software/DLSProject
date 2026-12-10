@@ -1,25 +1,30 @@
 // What the virtual users type: search words, chat messages, names and addresses.
 
+// Mostly words that match the seeded watches (kubernetes/seed/catalog.sql); 'rolex', 'submariner' and
+// 'daytona' find nothing, as some real searches do.
 export const SEARCH_TERMS = [
-  'rolex',
-  'submariner',
   'omega',
   'speedmaster',
-  'seamaster',
-  'tudor',
-  'black bay',
-  'gmt',
-  'daytona',
-  'datejust',
+  'moon',
   'cartier',
-  'chronograph',
-  'diver',
-  '126610',
-  'limited',
+  'tank',
+  'jaeger',
+  'reverso',
+  'master ultra thin',
+  'breguet',
+  'classique',
+  'blancpain',
+  'glashütte',
+  'senator',
+  'panorama date',
+  'laurent ferrier',
+  'rolex',
+  'submariner',
+  'daytona',
 ];
 
-// Brand slugs, the value of the brand filter.
-export const BRAND_SLUGS = ['rolex', 'omega', 'tudor', 'cartier', 'breitling', 'seiko', 'iwc', 'tag-heuer'];
+// Brand slugs, the value of the brand filter: the seeded brands, plus one with no watches.
+export const BRAND_SLUGS = ['omega', 'cartier', 'jaeger-lecoultre', 'breguet', 'blancpain', 'glashütte-original', 'laurent-ferrier', 'rolex'];
 
 // Price filters in DKK, as [from, to]. null means no limit on that side.
 export const PRICE_RANGES_DKK = [
