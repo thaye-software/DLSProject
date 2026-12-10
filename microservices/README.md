@@ -57,7 +57,7 @@ To skip a service and its database, set its `START_*` to `false` in `.env` (`STA
 
 ## Kubernetes (Docker Desktop, single node)
 
-Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed. `kubectl apply -k kubernetes-real-providers` switches payment to Stripe, users and messaging to Supabase, notif to Resend, and gives the gateway Supabase's legacy JWT secret ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#real-stripe-supabase-and-resend)).
+Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed. `kubectl apply -k kubernetes-real-providers` switches payment to Stripe, users and messaging to Supabase (notif keeps the fake mailer), and gives the gateway Supabase's legacy JWT secret ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#real-stripe-and-supabase)).
 
 - First install (Windows): [`kubernetes/softwareToInstall.md`](../kubernetes/softwareToInstall.md). On macOS, turn on Kubernetes in Docker Desktop; it installs `kubectl`.
 - Step-by-step walkthrough with expected output: [`kubernetes/setupguide.md`](../kubernetes/setupguide.md).

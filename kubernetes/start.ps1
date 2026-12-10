@@ -1,7 +1,7 @@
 # Starts the local cluster and prints the URLs, logins and useful commands.
 # Windows, from anywhere:  kubernetes\start.ps1      macOS / Linux: ./kubernetes/start.sh
 #   kubernetes\start.ps1                   fake providers (kubectl apply -k kubernetes)
-#   kubernetes\start.ps1 -RealProviders    real Stripe, Supabase and Resend (kubectl apply -k kubernetes-real-providers),
+#   kubernetes\start.ps1 -RealProviders    real Stripe and Supabase (kubectl apply -k kubernetes-real-providers),
 #                                          then forwards Stripe webhooks to the cluster until Ctrl+C
 param([switch]$RealProviders)
 $ErrorActionPreference = "Stop"

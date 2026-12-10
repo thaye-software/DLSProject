@@ -1,6 +1,6 @@
 # Kubernetes setup
 
-Docker Desktop's single-node cluster. By default every app runs in fake mode, so no Stripe or Resend account is needed, and Supabase is only used for sign-in. To use real Stripe, Supabase and Resend, see [Real Stripe, Supabase and Resend](#real-stripe-supabase-and-resend). Run the commands in PowerShell from the repo root. First install: [softwareToInstall.md](softwareToInstall.md).
+Docker Desktop's single-node cluster. By default every app runs in fake mode, so no Stripe or Resend account is needed, and Supabase is only used for sign-in. To use real Stripe and Supabase, see [Real Stripe and Supabase](#real-stripe-and-supabase). Run the commands in PowerShell from the repo root. First install: [softwareToInstall.md](softwareToInstall.md).
 
 ## Start
 
@@ -106,7 +106,7 @@ Both are safe to run again. An existing watch keeps its stock and availability; 
 
 `kubectl logs deployment/<name>` starts with a line like `payment listening on port 3006 (payment provider: fake)`.
 
-## Real Stripe, Supabase and Resend
+## Real Stripe and Supabase
 
 `kubernetes-real-providers` (next to this folder) is the same cluster with real providers.
 
@@ -116,7 +116,8 @@ Both are safe to run again. An existing watch keeps its stock and availability; 
 | users | Supabase Auth admin, Supabase Storage | Deletes the login of a deleted account; avatars in the `avatars` bucket |
 | messaging | Supabase Realtime | Broadcasts each new chat message to the browsers in the conversation |
 | gateway | Supabase legacy JWT secret | Verifies sign-in tokens while the project still signs them with the legacy secret (its `/auth/v1/.well-known/jwks.json` lists no keys). Leave `SUPABASE_JWT_SECRET` empty for a project on signing keys |
-| notif | Resend | Sends the order confirmation email. With `onboarding@resend.dev` as sender it only reaches the Resend account owner's address and Resend's test inboxes |
+
+Notif keeps the fake mailer here too, so no email is ever sent from the cluster: the test accounts (`@example.com`, `@loadtest.invalid`) are addresses Resend refuses, and a load test would spend the account's daily quota. Notif still consumes `order_confirmed` and answers the contact form as usual.
 
 The keys stay out of git, because the repository is public. Copy `kubernetes-real-providers/providers.env.example` to `providers.env` in the same folder (gitignored), fill it in, then:
 
@@ -135,7 +136,7 @@ Without the forwarding a payment succeeds at Stripe, but the order stays RESERVE
 
 Supabase's email-confirmed webhook can't reach the cluster either. It only copies a changed email address into Users, so the cluster works without it.
 
-Back to fake providers with `kubectl apply -k kubernetes`. Run the verify script and the k6 load test only on that one: the load test creates PaymentIntents and would send them all to Stripe, and every confirmed order would send an email through Resend.
+Back to fake providers with `kubectl apply -k kubernetes`. Run the verify script and the k6 load test only on that one: the load test creates PaymentIntents and would send them all to Stripe.
 
 ## Try a sign-in
 
