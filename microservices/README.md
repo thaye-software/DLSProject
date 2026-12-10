@@ -76,6 +76,8 @@ kubectl apply -k kubernetes
 kubectl get pods -A
 ```
 
+Or `./kubernetes/start.sh` (Windows: `kubernetes\start.ps1`), which runs the same apply and then prints the URLs, logins and load test commands.
+
 A seed Job adds 14 sample watches with photos and the test admin's profile (`testadmin@example.com`, already admin), so a new cluster has something to browse and an admin to log in with ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#seed-data)).
 
 [`kubernetes/kustomization.yaml`](../kubernetes/kustomization.yaml) lists every manifest; add new files there. The order does not matter: each app pod waits for its database and RabbitMQ, and pods restart until the services they call answer. The first start takes several minutes while images download.

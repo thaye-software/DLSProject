@@ -10,6 +10,8 @@ Open Docker Desktop and wait until Kubernetes is green. The first time only, giv
 kubectl apply -k kubernetes
 ```
 
+Or run `kubernetes\start.ps1` (macOS: `./kubernetes/start.sh`): it runs the same apply, then prints the URLs, the logins, the load test commands, and a warning if the Supabase JWT secret is missing.
+
 This applies the services, databases, RabbitMQ, monitoring and autoscaling ([autoscalingguide.md](autoscalingguide.md)). One service: `kubectl apply -f kubernetes/<folder>`. Remove everything, stored data included: `kubectl delete -k kubernetes`.
 
 Each app pod waits for its database and RabbitMQ in an init container. It restarts until the services it calls answer, so the apply order does not matter. CI publishes the images to `ghcr.io/thaye-software/dlsproject-<service folder>:latest` on every push to dev or main, so nothing is built on your PC.
