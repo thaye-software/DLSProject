@@ -1,6 +1,6 @@
 # Limited Watches frontend
 
-Next.js storefront and admin UI. It has no database or payment/email secrets: the server side talks only to the API gateway.
+Next.js storefront and admin UI. It has no database or payment/email secrets. The server side talks to the API gateway, and `POST /api/watch-description` calls Anthropic with `ANTHROPIC_API_KEY`.
 
 ## Environment
 
@@ -9,6 +9,7 @@ Copy `.env.example` to `.env.local` (and to `.env` for Docker Compose).
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `GATEWAY_URL` | runtime, server only | Gateway base URL (`http://localhost:8000`; `http://gateway:8000` in Compose/Kubernetes) |
+| `ANTHROPIC_API_KEY` | runtime, server only | Anthropic key for watch descriptions. Local: `.env.local`. Compose: `.env`. Cluster: `kubernetes-real-providers/providers.env` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | build time | Login and Realtime chat (straight to Supabase) |
 | `SUPABASE_URL` | runtime, optional | Server-side Supabase address when it differs from the browser's (local Supabase in Docker: `http://host.docker.internal:55421`) |
 | `NEXT_PUBLIC_BASE_URL` | build time | Public site URL for canonical URLs, sitemap, robots and email-confirmation redirects (default `http://localhost:3100`) |
