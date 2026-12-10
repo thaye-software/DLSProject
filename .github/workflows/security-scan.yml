@@ -6,7 +6,8 @@
 # Only the given service is scanned:
 #   1. baseline scan: passive, what ZAP finds by crawling from / (response headers, 404s)
 #   2. API scan: every operation the contract tags with the service, with active attacks
-#      (SQL injection, XSS, path traversal, ...), authenticated, against real records
+#      (SQL injection, XSS, path traversal, ...), authenticated, against real records.
+#      Search is GraphQL: ZAP generates its queries from docs/contracts/search.graphql instead.
 # A gate after each scan fails the job on alerts at ZAP_FAIL_RISK or above and prints why:
 # in its log, as annotations on the run page and in the job summary.
 name: security-scan
@@ -68,7 +69,7 @@ jobs:
           case "$SERVICE" in
             orders)   port=3000 tag=Orders  jwt="payment orders" ;;  # GET /internal/orders/{id}/payment-details
             catalog)  port=3002 tag=Catalog jwt="orders catalog" ;;  # /internal/reservations
-            search)   port=3003 tag=Search  jwt="" ;;
+            search)   port=3003 tag=""      jwt="" ;;  # GraphQL, not in openapi.yaml
             messaging) port=3004 tag=Messaging jwt="" ;;
             users)    port=3005 tag=Users   jwt="gateway users" ;;  # GET /internal/users/{id}
             payments) port=3006 tag=Payment jwt="" ;;
@@ -81,8 +82,20 @@ jobs:
             echo "ZAP_TAG=$tag"
             echo "ZAP_JWT=$jwt"
           } >> "$GITHUB_ENV"
+          # ZAP's API scan target: an OpenAPI file cut from the contract, or for Search the GraphQL endpoint
+          # (behind the auth proxy) with its schema passed on the side.
+          if [ "$SERVICE" = search ]; then
+            format=graphql target="http://localhost:$((port + 1000))/search/graphql" extra="--schema /zap/wrk/.zap/search.graphql"
+          else
+            format=openapi target="/zap/wrk/.zap/$SERVICE.json" extra=""
+          fi
+          {
+            echo "format=$format"
+            echo "target=$target"
+            echo "extra=$extra"
+          } >> "$GITHUB_OUTPUT"
           echo "port=$port" >> "$GITHUB_OUTPUT"
-          echo "Scanning $SERVICE on port $port (contract tag $tag)"
+          echo "Scanning $SERVICE on port $port ($format${tag:+, contract tag $tag})"
 
       - name: Configure services with fake providers
         run: |
@@ -191,6 +204,10 @@ jobs:
         if: ${{ !cancelled() && steps.up.outcome == 'success' && steps.data.outcome != 'failure' && steps.user.outcome != 'failure' }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.zap"
+          if [ "$SERVICE" = search ]; then
+            cp docs/contracts/search.graphql "$GITHUB_WORKSPACE/.zap/search.graphql"
+            exit 0
+          fi
           yq -o=json docs/contracts/openapi.yaml > "$GITHUB_WORKSPACE/.zap/openapi.json"
           node scripts/zap/service-spec.js "$GITHUB_WORKSPACE/.zap/openapi.json" "$ZAP_TAG" \
             "http://localhost:$PROXY_PORT" "$GITHUB_WORKSPACE/.zap/$SERVICE.json"
@@ -213,9 +230,9 @@ jobs:
         if: ${{ !cancelled() && steps.proxy.outcome == 'success' }}
         uses: zaproxy/action-api-scan@v0.10.0
         with:
-          target: /zap/wrk/.zap/${{ inputs.service }}.json
-          format: openapi
-          cmd_options: -P ${{ env.ZAP_PORT }}
+          target: ${{ steps.cfg.outputs.target }}
+          format: ${{ steps.cfg.outputs.format }}
+          cmd_options: -P ${{ env.ZAP_PORT }} ${{ steps.cfg.outputs.extra }}
           allow_issue_writing: false
           artifact_name: zap_api_scan_${{ inputs.service }}
 
