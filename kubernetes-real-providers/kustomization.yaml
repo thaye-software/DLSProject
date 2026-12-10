@@ -4,6 +4,7 @@
 #   messaging -> Supabase Realtime (broadcasts new chat messages)
 #   gateway   -> Supabase's legacy JWT secret, for a project that still signs tokens with it
 #   notif     -> Resend (order confirmation emails)
+#   frontend  -> Anthropic (watch descriptions)
 #
 #   copy providers.env.example to providers.env (gitignored) and fill it in
 #   kubectl apply -k kubernetes-real-providers
@@ -127,3 +128,20 @@ patches:
                       secretKeyRef:
                         name: providers-secret
                         key: RESEND_FROM_EMAIL
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: frontend
+      spec:
+        template:
+          spec:
+            containers:
+              - name: frontend
+                env:
+                  - name: ANTHROPIC_API_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: providers-secret
+                        key: ANTHROPIC_API_KEY
+                        optional: true
