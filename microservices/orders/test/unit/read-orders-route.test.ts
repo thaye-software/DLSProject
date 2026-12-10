@@ -19,15 +19,15 @@ async function get(path: string, headers: Record<string, string>, dependencies: 
   return { response, json: await response.json() };
 }
 
-describe("GET /orders/{order_id}", () => {
+describe("GET /v1/orders/{order_id}", () => {
   it("answers 200 with the contract's example order", async () => {
     const getOrder = vi.fn(async () => reservedOrder());
 
-    const { response, json } = await get(`/orders/${ORDER_ID}`, customer, { getOrder });
+    const { response, json } = await get(`/v1/orders/${ORDER_ID}`, customer, { getOrder });
 
     expect(response.status).toBe(200);
     expectContract("Order", json);
-    const example = openApi.paths["/orders/{order_id}"].get.responses["200"].content["application/json"].example;
+    const example = openApi.paths["/v1/orders/{order_id}"].get.responses["200"].content["application/json"].example;
     const iso = (value: string) => new Date(value).toISOString();
     expect(json).toEqual({ ...example, created_at: iso(example.created_at), expires_at: iso(example.expires_at) });
   });
@@ -39,14 +39,14 @@ describe("GET /orders/{order_id}", () => {
   ])("passes $name to the use case as the viewer", async ({ headers, isAdmin }) => {
     const getOrder = vi.fn(async () => reservedOrder());
 
-    await get(`/orders/${ORDER_ID}`, headers, { getOrder });
+    await get(`/v1/orders/${ORDER_ID}`, headers, { getOrder });
 
     expect(getOrder).toHaveBeenCalledWith(ORDER_ID, { userId: USER_ID, isAdmin });
   });
 
   it.each([
-    { name: "the order is missing or someone else's", path: `/orders/${ORDER_ID}` },
-    { name: "the id is not a UUID", path: "/orders/not-a-uuid" },
+    { name: "the order is missing or someone else's", path: `/v1/orders/${ORDER_ID}` },
+    { name: "the id is not a UUID", path: "/v1/orders/not-a-uuid" },
   ])("answers 404 when $name", async ({ path }) => {
     const { response, json } = await get(path, customer, { getOrder: async () => null });
 
@@ -56,7 +56,7 @@ describe("GET /orders/{order_id}", () => {
   });
 
   it("answers 401 without X-User-Id", async () => {
-    const { response, json } = await get(`/orders/${ORDER_ID}`, {});
+    const { response, json } = await get(`/v1/orders/${ORDER_ID}`, {});
 
     expect(response.status).toBe(401);
     expect(json.type).toBe("https://limitedwatches.dk/problems/unauthorized");
@@ -64,7 +64,7 @@ describe("GET /orders/{order_id}", () => {
 
   it("answers 500 problem+json when the database fails", async () => {
 
-    const { response, json } = await get(`/orders/${ORDER_ID}`, customer, {
+    const { response, json } = await get(`/v1/orders/${ORDER_ID}`, customer, {
       getOrder: async () => {
         throw new Error("database down");
       },
@@ -75,11 +75,11 @@ describe("GET /orders/{order_id}", () => {
   });
 });
 
-describe("GET /orders", () => {
+describe("GET /v1/orders", () => {
   it("answers 200 with an OrderPage that matches the contract", async () => {
     const listOrders = vi.fn(async () => ({ orders: [reservedOrder({ status: "PENDING" })], total: 1 }));
 
-    const { response, json } = await get("/orders", customer, { listOrders });
+    const { response, json } = await get("/v1/orders", customer, { listOrders });
 
     expect(response.status).toBe(200);
     expectContract("OrderPage", json);
@@ -96,7 +96,7 @@ describe("GET /orders", () => {
   ])("passes $name to the use case", async ({ query, statuses, page, pageSize }) => {
     const listOrders = vi.fn(async () => ({ orders: [], total: 0 }));
 
-    await get(`/orders${query}`, admin, { listOrders });
+    await get(`/v1/orders${query}`, admin, { listOrders });
 
     expect(listOrders).toHaveBeenCalledWith({ viewer: { userId: USER_ID, isAdmin: true }, statuses, page, pageSize });
   });
@@ -111,7 +111,7 @@ describe("GET /orders", () => {
   ])("answers 422 for $name", async ({ query }) => {
     const listOrders = vi.fn(async () => ({ orders: [], total: 0 }));
 
-    const { response, json } = await get(`/orders${query}`, customer, { listOrders });
+    const { response, json } = await get(`/v1/orders${query}`, customer, { listOrders });
 
     expect(response.status).toBe(422);
     expectContract("Problem", json);
@@ -119,7 +119,7 @@ describe("GET /orders", () => {
   });
 
   it("answers 401 without X-User-Id", async () => {
-    const { response } = await get("/orders", { "x-user-role": "admin" });
+    const { response } = await get("/v1/orders", { "x-user-role": "admin" });
 
     expect(response.status).toBe(401);
   });

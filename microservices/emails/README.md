@@ -2,13 +2,13 @@
 
 Sends the shop's emails through Resend. Stateless: no database. Migrates the two emails the monolith sends: the order confirmation (`monolith/.../app/orders/actions.ts`) and the contact message (`monolith/.../app/contact/actions.ts`).
 
-Contracts: `../docs/contracts/openapi.yaml` (`POST /contact`) and `../docs/contracts/asyncapi.yaml` (`order_confirmed`).
+Contracts: `../docs/contracts/openapi.yaml` (`POST /v1/contact`) and `../docs/contracts/asyncapi.yaml` (`order_confirmed`).
 
 ## Interface
 
 | Direction | What | Notes |
 |---|---|---|
-| HTTP in | `POST /contact` | Public via gateway, no JWT. `202` sent, `422` invalid body, `502` Resend failed. Emails the message to the address the sender entered, as the monolith does. |
+| HTTP in | `POST /v1/contact` | Public via gateway, no JWT. `202` sent, `422` invalid body, `502` Resend failed. Emails the message to the address the sender entered, as the monolith does. |
 | HTTP in | `GET /health` | `200` when the RabbitMQ channel is open. Used by the compose healthcheck and k6. |
 | RabbitMQ in | `order_confirmed` on `order.events` | Queue `notif.order.events`, dead letters to `notif.order.events.dlq`. Sends the order confirmation with the CloudEvent `id` as Resend idempotency key. |
 | Publishes | nothing | |
@@ -52,7 +52,7 @@ Package by feature, with each feature split into layers:
 ```
 src/
   contact/
-    contact-controller.ts            POST /contact (Express router + zod body validation)
+    contact-controller.ts            POST /v1/contact (Express router + zod body validation)
     contact-service.ts               sendContactMessage use case
     contact-template.ts              renders the email
     contact-types.ts

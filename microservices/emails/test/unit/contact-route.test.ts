@@ -13,7 +13,7 @@ async function postContact(
   contentType = "application/json",
 ): Promise<{ response: Response; sendContactMessage: typeof sendContactMessage }> {
   const baseUrl = await serve({ sendContactMessage });
-  const response = await fetch(`${baseUrl}/contact`, {
+  const response = await fetch(`${baseUrl}/v1/contact`, {
     method: "POST",
     headers: { "content-type": contentType },
     body,
@@ -21,7 +21,7 @@ async function postContact(
   return { response, sendContactMessage };
 }
 
-describe("POST /contact", () => {
+describe("POST /v1/contact", () => {
   it("answers 202 and sends the message once", async () => {
     const { response, sendContactMessage } = await postContact(JSON.stringify(validBody));
 
@@ -59,7 +59,7 @@ describe("POST /contact", () => {
       type: "https://limitedwatches.dk/problems/validation_error",
       title: "Invalid request",
       status: 422,
-      instance: "/contact",
+      instance: "/v1/contact",
     });
     expect(sendContactMessage).not.toHaveBeenCalled();
   });
@@ -83,7 +83,7 @@ describe("POST /contact", () => {
       title: "Email provider unavailable",
       status: 502,
       detail: "Email provider unavailable.",
-      instance: "/contact",
+      instance: "/v1/contact",
     });
   });
 });

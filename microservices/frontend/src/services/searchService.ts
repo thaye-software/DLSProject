@@ -96,7 +96,7 @@ export function filtersFromParams(params: Params): SearchFilters {
 }
 
 export async function searchProducts(filters: SearchFilters): Promise<SearchResults> {
-  const { data, errors } = await gatewayFetch<GraphqlResponse>("/search/graphql", {
+  const { data, errors } = await gatewayFetch<GraphqlResponse>("/v1/search/graphql", {
     method: "POST",
     body: { query: SEARCH_QUERY, variables: toSearchQuery(filters) },
     auth: false,

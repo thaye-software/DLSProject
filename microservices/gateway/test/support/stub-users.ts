@@ -8,7 +8,7 @@ export type StubAnswer = { status: number; body?: unknown };
 
 export type StubUsers = {
   url: string;
-  // What GET /internal/users/{id} answers for this user; unknown users get 404.
+  // What GET /v1/internal/users/{id} answers for this user; unknown users get 404.
   answer(userId: string, answer: StubAnswer): void;
   // The user ids asked for, in order.
   calls(): string[];
@@ -17,7 +17,7 @@ export type StubUsers = {
   close(): Promise<void>;
 };
 
-// Stands in for Users' GET /internal/users/{user_id}, checking the service JWT with the same rules as
+// Stands in for Users' GET /v1/internal/users/{user_id}, checking the service JWT with the same rules as
 // users/src/adapters/http/service-auth.ts (HS256, iss gateway, aud users, at most 60 s).
 export async function startStubUsers(): Promise<StubUsers> {
   const answers = new Map<string, StubAnswer>();
@@ -26,7 +26,7 @@ export async function startStubUsers(): Promise<StubUsers> {
   const key = new TextEncoder().encode(INTERNAL_JWT_SECRET);
 
   const server = createServer(async (request, response) => {
-    const userId = /^\/internal\/users\/([^/]+)$/.exec(request.url ?? "")?.[1];
+    const userId = /^\/v1\/internal\/users\/([^/]+)$/.exec(request.url ?? "")?.[1];
     if (!userId) {
       response.writeHead(404).end();
       return;

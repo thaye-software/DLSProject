@@ -38,7 +38,7 @@ export class HttpOrdersClient implements OrdersClient {
   }
 
   private async fetchPaymentDetails(orderId: string): Promise<PaymentDetailsLookup> {
-    const url = new URL(`internal/orders/${encodeURIComponent(orderId)}/payment-details`, this.baseUrl);
+    const url = new URL(`v1/internal/orders/${encodeURIComponent(orderId)}/payment-details`, this.baseUrl);
     const response = await fetch(url, {
       headers: { authorization: `Bearer ${await this.serviceJwt()}`, accept: "application/json" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

@@ -40,7 +40,7 @@ export async function signup(_: SignupFormState, formData: FormData): Promise<Si
   const { username, email, password } = parsed.data;
 
   try {
-    const { available } = await gatewayFetch<{ available: boolean }>("/users/username-available", {
+    const { available } = await gatewayFetch<{ available: boolean }>("/v1/users/username-available", {
       auth: false,
       query: { username },
     });

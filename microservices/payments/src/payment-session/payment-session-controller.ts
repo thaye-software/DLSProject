@@ -12,7 +12,7 @@ export function paymentSessionController(
 ): Router {
   const router = express.Router();
 
-  router.post("/payments", express.json(), async (request, response) => {
+  router.post("/v1/payments", express.json(), async (request, response) => {
     const instance = request.path;
     logger.debug({ input: request.body }, "Request input");
 

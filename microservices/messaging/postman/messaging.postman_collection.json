@@ -24,7 +24,7 @@
           "mode": "raw",
           "raw": "{\n  \"product_id\": \"{{productId}}\"\n}"
         },
-        "url": "{{baseUrl}}/conversations"
+        "url": "{{baseUrl}}/v1/conversations"
       }
     },
     {
@@ -34,7 +34,7 @@
         "header": [
           { "key": "X-User-Id", "value": "{{userId}}" }
         ],
-        "url": "{{baseUrl}}/conversations"
+        "url": "{{baseUrl}}/v1/conversations"
       }
     },
     {
@@ -50,7 +50,7 @@
           "mode": "raw",
           "raw": "{\n  \"content\": \"Is this watch still available?\"\n}"
         },
-        "url": "{{baseUrl}}/conversations/{{conversationId}}/messages"
+        "url": "{{baseUrl}}/v1/conversations/{{conversationId}}/messages"
       }
     }
   ],

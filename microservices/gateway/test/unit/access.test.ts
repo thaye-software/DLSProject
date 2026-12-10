@@ -21,62 +21,62 @@ describe("decideAccess", () => {
     {
       row: "deleted account on an optional route",
       lookup: deleted,
-      request: { auth: "optional", path: "/products" },
+      request: { auth: "optional", path: "/v1/products" },
       expected: { kind: "account_deleted" },
     },
     {
-      row: "no profile, POST /users creates it",
+      row: "no profile, POST /v1/users creates it",
       lookup: noProfile,
-      request: { method: "POST", path: "/users" },
+      request: { method: "POST", path: "/v1/users" },
       expected: { kind: "allowed", role: "customer" },
     },
     {
-      row: "no profile, POST /users/ with a trailing slash",
+      row: "no profile, POST /v1/users/ with a trailing slash",
       lookup: noProfile,
-      request: { method: "POST", path: "/users/" },
+      request: { method: "POST", path: "/v1/users/" },
       expected: { kind: "allowed", role: "customer" },
     },
     {
-      row: "no profile, lowercase method post /USERS",
+      row: "no profile, lowercase method post /V1/USERS",
       lookup: noProfile,
-      request: { method: "post", path: "/USERS" },
+      request: { method: "post", path: "/V1/USERS" },
       expected: { kind: "allowed", role: "customer" },
     },
     {
-      row: "no profile, GET /users is not creating it",
+      row: "no profile, GET /v1/users is not creating it",
       lookup: noProfile,
-      request: { method: "GET", path: "/users" },
+      request: { method: "GET", path: "/v1/users" },
       expected: { kind: "profile_required" },
     },
     {
       row: "no profile, POST to another users path",
       lookup: noProfile,
-      request: { method: "POST", path: "/users/me/address" },
+      request: { method: "POST", path: "/v1/users/me/address" },
       expected: { kind: "profile_required" },
     },
     {
       row: "no profile on a required route",
       lookup: noProfile,
-      request: { method: "GET", path: "/orders" },
+      request: { method: "GET", path: "/v1/orders" },
       expected: { kind: "profile_required" },
     },
     {
       row: "no profile on an optional route browses anonymously",
       lookup: noProfile,
-      request: { auth: "optional", method: "GET", path: "/products" },
+      request: { auth: "optional", method: "GET", path: "/v1/products" },
       expected: { kind: "anonymous" },
     },
     { row: "Users unavailable on a required route", lookup: unavailable, request: {}, expected: { kind: "users_unavailable" } },
     {
       row: "Users unavailable on an optional route",
       lookup: unavailable,
-      request: { auth: "optional", path: "/products" },
+      request: { auth: "optional", path: "/v1/products" },
       expected: { kind: "users_unavailable" },
     },
   ])("$row", async ({ lookup, request, expected }) => {
     const users = directory(lookup);
 
-    const access = await decideAccess({ userId: USER_ID, method: "GET", path: "/orders", auth: "required", ...request }, users);
+    const access = await decideAccess({ userId: USER_ID, method: "GET", path: "/v1/orders", auth: "required", ...request }, users);
 
     expect(access).toEqual(expected);
     expect(users.lookup).toHaveBeenCalledWith(USER_ID);

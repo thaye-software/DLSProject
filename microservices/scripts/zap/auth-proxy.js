@@ -41,7 +41,7 @@ createServer((request, response) => {
     host: target.host,
     "x-user-id": ZAP_USER_ID,
     "x-user-email": ZAP_USER_EMAIL,
-    // Admin reaches every handler, including PATCH /orders/{order_id}/status.
+    // Admin reaches every handler, including PATCH /v1/orders/{order_id}/status.
     "x-user-role": "admin",
   };
   if (issuer) headers.authorization = `Bearer ${serviceJwt()}`;

@@ -88,7 +88,7 @@ export function createApp({
     response.json({ status: "ok" });
   });
 
-  app.post("/conversations", async (request, response) => {
+  app.post("/v1/conversations", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -124,7 +124,7 @@ export function createApp({
     response.status(result.outcome === "created" ? 201 : 200).json(conversationJson(result.conversation, viewer));
   });
 
-  app.get("/conversations", async (request, response) => {
+  app.get("/v1/conversations", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -135,7 +135,7 @@ export function createApp({
     response.json({ items: items.map((conversation) => conversationJson(conversation, viewer)) });
   });
 
-  app.get("/conversations/:conversation_id/messages", async (request, response) => {
+  app.get("/v1/conversations/:conversation_id/messages", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -164,7 +164,7 @@ export function createApp({
     response.json(messagePageJson(result.page.items, result.page.nextCursor));
   });
 
-  app.post("/conversations/:conversation_id/messages", async (request, response) => {
+  app.post("/v1/conversations/:conversation_id/messages", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -203,7 +203,7 @@ export function createApp({
     response.status(201).json(messageJson(result.message));
   });
 
-  app.post("/conversations/:conversation_id/read", async (request, response) => {
+  app.post("/v1/conversations/:conversation_id/read", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {

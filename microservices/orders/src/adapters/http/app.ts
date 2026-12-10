@@ -91,7 +91,7 @@ export function createApp({
     response.json({ status: "ok" });
   });
 
-  app.post("/orders", express.json(), async (request, response) => {
+  app.post("/v1/orders", express.json(), async (request, response) => {
     const instance = request.path;
 
     const viewer = viewerFrom(request);
@@ -158,7 +158,7 @@ export function createApp({
     }
   });
 
-  app.get("/orders", async (request, response) => {
+  app.get("/v1/orders", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -177,7 +177,7 @@ export function createApp({
     response.json({ items: orders.map(orderJson), page, page_size, total });
   });
 
-  app.get("/orders/:order_id", async (request, response) => {
+  app.get("/v1/orders/:order_id", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -194,7 +194,7 @@ export function createApp({
     response.json(orderJson(order));
   });
 
-  app.post("/orders/:order_id/cancel", async (request, response) => {
+  app.post("/v1/orders/:order_id/cancel", async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -220,7 +220,7 @@ export function createApp({
     }
   });
 
-  app.patch("/orders/:order_id/status", express.json(), async (request, response) => {
+  app.patch("/v1/orders/:order_id/status", express.json(), async (request, response) => {
     const instance = request.path;
     const viewer = viewerFrom(request);
     if (!viewer) {
@@ -260,7 +260,7 @@ export function createApp({
   });
 
   app.get(
-    "/internal/orders/:order_id/payment-details",
+    "/v1/internal/orders/:order_id/payment-details",
     requireServiceJwt({ secret: internalJwtSecret, audience: "orders", issuers: INTERNAL_CALLERS }),
     async (request, response) => {
       const instance = request.path;

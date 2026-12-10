@@ -42,17 +42,17 @@ See `docs/contracts/openapi.yaml`. Identity from `X-User-Id` and `X-User-Role` (
 
 | Call | Who |
 |---|---|
-| `POST /conversations` `{product_id}` | Customer. Create or return the thread for that product. Catalog `GET /products/{product_id}`; snapshot name and thumbnail. |
-| `GET /conversations` | Customer: own. Admin: all. Newest `updated_at` first. |
-| `GET /conversations/{id}/messages?before=&limit=50` | Participant or admin. Chronological page; `next_cursor` loads older. |
-| `POST /conversations/{id}/messages` `{content}` | Participant or admin. `Idempotency-Key` required (UUID). Persist, then Realtime `message_created`. A repeat returns the first message and does not broadcast again. Max 2000 characters. |
-| `POST /conversations/{id}/read` | Participant or admin. Clears this viewer's unread count. |
+| `POST /v1/conversations` `{product_id}` | Customer. Create or return the thread for that product. Catalog `GET /v1/products/{product_id}`; snapshot name and thumbnail. |
+| `GET /v1/conversations` | Customer: own. Admin: all. Newest `updated_at` first. |
+| `GET /v1/conversations/{id}/messages?before=&limit=50` | Participant or admin. Chronological page; `next_cursor` loads older. |
+| `POST /v1/conversations/{id}/messages` `{content}` | Participant or admin. `Idempotency-Key` required (UUID). Persist, then Realtime `message_created`. A repeat returns the first message and does not broadcast again. Max 2000 characters. |
+| `POST /v1/conversations/{id}/read` | Participant or admin. Clears this viewer's unread count. |
 
 One conversation per `(customer_user_id, product_id)`. Admins do not open conversations; they reply on existing ones. Errors: RFC 9457 `application/problem+json`.
 
 ### Outbound HTTP
 
-Catalog `GET /products/{product_id}` (`ProductSummary`: `product_id`, `name`, `thumbnail_url`, …). No `seller_user_id`: this is a single shop.
+Catalog `GET /v1/products/{product_id}` (`ProductSummary`: `product_id`, `name`, `thumbnail_url`, …). No `seller_user_id`: this is a single shop.
 
 ### Supabase Realtime
 

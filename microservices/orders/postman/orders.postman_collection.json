@@ -116,11 +116,12 @@
           "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"offer_token\": null,\n  \"billing_address\": {\n    \"first_name\": \"Mette\",\n    \"middle_name\": null,\n    \"last_name\": \"Jensen\",\n    \"address_line_1\": \"Nørregade 12\",\n    \"address_line_2\": null,\n    \"city\": \"København K\",\n    \"zip_code\": \"1165\",\n    \"state_province\": null,\n    \"country_code\": \"DK\"\n  },\n  \"delivery_address\": {\n    \"first_name\": \"Mette\",\n    \"middle_name\": null,\n    \"last_name\": \"Jensen\",\n    \"address_line_1\": \"Nørregade 12\",\n    \"address_line_2\": null,\n    \"city\": \"København K\",\n    \"zip_code\": \"1165\",\n    \"state_province\": null,\n    \"country_code\": \"DK\"\n  }\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/orders",
+          "raw": "{{baseUrl}}/v1/orders",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders"
           ]
         }
@@ -160,11 +161,12 @@
           "raw": "{}"
         },
         "url": {
-          "raw": "{{baseUrl}}/orders",
+          "raw": "{{baseUrl}}/v1/orders",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders"
           ]
         }
@@ -201,11 +203,12 @@
           "raw": "{}"
         },
         "url": {
-          "raw": "{{baseUrl}}/orders",
+          "raw": "{{baseUrl}}/v1/orders",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders"
           ]
         }
@@ -238,11 +241,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/orders?page=1&page_size=20",
+          "raw": "{{baseUrl}}/v1/orders?page=1&page_size=20",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders"
           ],
           "query": [
@@ -293,11 +297,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/orders",
+          "raw": "{{baseUrl}}/v1/orders",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders"
           ]
         }
@@ -330,11 +335,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/orders/{{orderId}}",
+          "raw": "{{baseUrl}}/v1/orders/{{orderId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders",
             "{{orderId}}"
           ]
@@ -368,11 +374,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/orders/00000000-0000-4000-8000-000000000000",
+          "raw": "{{baseUrl}}/v1/orders/00000000-0000-4000-8000-000000000000",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders",
             "00000000-0000-4000-8000-000000000000"
           ]
@@ -418,11 +425,12 @@
           "raw": "{\n  \"status\": \"PROCESSING\"\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+          "raw": "{{baseUrl}}/v1/orders/{{orderId}}/status",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders",
             "{{orderId}}",
             "status"
@@ -464,11 +472,12 @@
           "raw": "{\"status\":\"PROCESSING\"}"
         },
         "url": {
-          "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+          "raw": "{{baseUrl}}/v1/orders/{{orderId}}/status",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders",
             "{{orderId}}",
             "status"
@@ -518,11 +527,12 @@
         },
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/internal/orders/{{orderId}}/payment-details",
+          "raw": "{{baseUrl}}/v1/internal/orders/{{orderId}}/payment-details",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "internal",
             "orders",
             "{{orderId}}",
@@ -548,11 +558,12 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/internal/orders/{{orderId}}/payment-details",
+          "raw": "{{baseUrl}}/v1/internal/orders/{{orderId}}/payment-details",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "internal",
             "orders",
             "{{orderId}}",
@@ -588,11 +599,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/orders/{{orderId}}/cancel",
+          "raw": "{{baseUrl}}/v1/orders/{{orderId}}/cancel",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "orders",
             "{{orderId}}",
             "cancel"

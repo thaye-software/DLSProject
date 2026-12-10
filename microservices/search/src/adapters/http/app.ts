@@ -43,7 +43,7 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
   });
 
   // Only application/json bodies are parsed, so a plain HTML form cannot post here.
-  app.post("/search/graphql", express.json({ limit: "16kb" }), async (request, response) => {
+  app.post("/v1/search/graphql", express.json({ limit: "16kb" }), async (request, response) => {
     const body: unknown = request.body;
     const { query, variables, operationName } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
     const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);

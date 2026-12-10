@@ -75,7 +75,7 @@ async function postReservation(
   if (token === true) headers.authorization = `Bearer ${await serviceToken()}`;
   if (token === "wrong-issuer") headers.authorization = `Bearer ${await serviceToken({ issuer: "payment" })}`;
   if (key !== null) headers["idempotency-key"] = key;
-  return fetch(`${baseUrl}/internal/reservations`, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
+  return fetch(`${baseUrl}/v1/internal/reservations`, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
 }
 
 const reservedBody = {
@@ -84,7 +84,7 @@ const reservedBody = {
   expires_at: EXPIRES_AT,
 };
 
-describe("POST /internal/reservations", () => {
+describe("POST /v1/internal/reservations", () => {
   it("answers 201 with the catalog price and does not decrement again on a repeat", async () => {
     const { store, dependencies } = catalog([watch()]);
     const baseUrl = await serve(dependencies);
@@ -128,7 +128,7 @@ describe("POST /internal/reservations", () => {
       title: "Out of stock",
       status: 409,
       detail: "Out of stock.",
-      instance: "/internal/reservations",
+      instance: "/v1/internal/reservations",
       unavailable_product_ids: [missingId],
     });
     await expect(store.product(PRODUCT_ID)).resolves.toMatchObject({ stock: 2, version: 1 });
@@ -178,7 +178,7 @@ describe("POST /internal/reservations", () => {
   });
 });
 
-describe("DELETE /internal/reservations/{order_id}", () => {
+describe("DELETE /v1/internal/reservations/{order_id}", () => {
   async function reservedCatalog() {
     const held = catalog([watch({ stock: 2 })]);
     const baseUrl = await serve(held.dependencies);
@@ -190,7 +190,7 @@ describe("DELETE /internal/reservations/{order_id}", () => {
   async function remove(baseUrl: string, orderId = ORDER_ID, token = true): Promise<Response> {
     const headers: Record<string, string> = {};
     if (token) headers.authorization = `Bearer ${await serviceToken()}`;
-    return fetch(`${baseUrl}/internal/reservations/${orderId}`, { method: "DELETE", headers });
+    return fetch(`${baseUrl}/v1/internal/reservations/${orderId}`, { method: "DELETE", headers });
   }
 
   it("answers 204 and returns stock for an active reservation", async () => {

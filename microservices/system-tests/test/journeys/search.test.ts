@@ -42,7 +42,7 @@ async function listInSearch(watch: SeededProduct): Promise<void> {
 }
 
 async function searchFor(name: string, availability: string[]): Promise<{ product_id: string; availability: string }[]> {
-  const response = await publicCall("POST", "/search/graphql", {
+  const response = await publicCall("POST", "/v1/search/graphql", {
     body: {
       query: "query ($q: String, $availability: [SearchableAvailability!]) { search(q: $q, availability: $availability) { items { product_id: productId availability } } }",
       variables: { q: name, availability },
@@ -70,7 +70,7 @@ describe("search read model (Catalog → Search)", () => {
     });
     expect(await searchFor(watch.name, ["available"])).toEqual([]);
 
-    await customer.api.call("POST", `/orders/${order.order_id}/cancel`);
+    await customer.api.call("POST", `/v1/orders/${order.order_id}/cancel`);
 
     await vi.waitFor(async () => expect(await searchFor(watch.name, ["available"])).toEqual([expect.objectContaining({ product_id: watch.productId, availability: "available" })]), {
       timeout: 20_000,
@@ -79,7 +79,7 @@ describe("search read model (Catalog → Search)", () => {
   });
 
   it("rejects hidden as a search filter", async () => {
-    const response = await publicCall("POST", "/search/graphql", { body: { query: "{ search(availability: hidden) { total } }" } });
+    const response = await publicCall("POST", "/v1/search/graphql", { body: { query: "{ search(availability: hidden) { total } }" } });
 
     expect(response.status).toBe(400);
     expect(response.body.errors.length).toBeGreaterThan(0);

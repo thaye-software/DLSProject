@@ -30,7 +30,7 @@ With the defaults a run takes about 5 minutes and sends 2 to 3 requests per seco
 
 ## Pass or fail
 
-The thresholds in `script/main.js` must hold over the whole run: p95 < 500 ms, p99 < 1 s, errors < 1%. A 5xx, a timeout (15 s) or a 401 is an error. An answer that is part of normal use, like a 409 from `POST /orders` when another customer reserved the watch first, is not.
+The thresholds in `script/main.js` must hold over the whole run: p95 < 500 ms, p99 < 1 s, errors < 1%. A 5xx, a timeout (15 s) or a 401 is an error. An answer that is part of normal use, like a 409 from `POST /v1/orders` when another customer reserved the watch first, is not.
 
 The log ends with `THRESHOLDS`, a check mark or cross per limit, then the checks per endpoint. `kubectl get job k6-loadtest` shows Complete when every limit held, and Failed when one did not (k6 exit code 99).
 
@@ -42,24 +42,24 @@ Open http://localhost:30300, Dashboards, DLS, k6 load test. It updates every 5 s
 
 Requests go straight to the services with the X-User-* headers, as the gateway forwards them after checking a login. The gateway itself is not in the path, because it only accepts tokens from the real Supabase project.
 
-A customer signs up once (`GET /users/username-available`, `POST /users`). Each visit is 1 to 3 of these journeys, followed by 10 to 30 seconds away:
+A customer signs up once (`GET /v1/users/username-available`, `POST /v1/users`). Each visit is 1 to 3 of these journeys, followed by 10 to 30 seconds away:
 
 | Share | Journey |
 |---|---|
-| 40% | Browse and search: `POST /search/graphql` with filters, `GET /products/{id}` |
-| 15% | Ask about a watch: `POST /conversations`, send messages, read, mark read |
-| 12% | Check out: `POST /orders`, `POST /payments`, `GET /orders/{id}`, `POST /orders/{id}/cancel` |
+| 40% | Browse and search: `POST /v1/search/graphql` with filters, `GET /v1/products/{id}` |
+| 15% | Ask about a watch: `POST /v1/conversations`, send messages, read, mark read |
+| 12% | Check out: `POST /v1/orders`, `POST /v1/payments`, `GET /v1/orders/{id}`, `POST /v1/orders/{id}/cancel` |
 | 10% | Read the inbox, sometimes answer |
 | 10% | Edit the profile, address and avatar |
 | 8% | Look at own orders |
-| 3% | Contact form, `POST /contact` |
-| 2% | Sign up, then delete the account with `DELETE /users/me` |
+| 3% | Contact form, `POST /v1/contact` |
+| 2% | Sign up, then delete the account with `DELETE /v1/users/me` |
 
 An admin does 1 to 3 tasks per round, then 15 to 40 seconds of something else. The tasks are answering customers (45%), handling orders (35%) and checking the listings with reserved and sold watches (20%). Pauses are 3 to 8 s to read a page, 8 to 25 s to type a message and 20 to 45 s to fill in an address. The shares are `JOURNEYS` in `customer.js` and `TASKS` in `admin.js`.
 
 Some things differ from the real site:
 
-- Nobody can pay, because the fake provider has no Stripe webhook. Customers start a payment and then cancel, which frees the watch. As a result, `PATCH /orders/{id}/status` is never called.
+- Nobody can pay, because the fake provider has no Stripe webhook. Customers start a payment and then cancel, which frees the watch. As a result, `PATCH /v1/orders/{id}/status` is never called.
 - Products come from the seed Job ([setupguide.md](setupguide.md#seed-data)): 14 watches with stock 1 to 3. At the start the test collects every watch Search lists, plus `PRODUCT_IDS` (default: the Rolex Catalog seeds itself with), and users browse, ask about and order those. The search words and brand filters in `data.js` match the seeded watches, with a few that find nothing. A customer who reaches for a reserved watch gets the expected 409.
 - Favorites, product and brand editing, the blog and auctions have no endpoints yet and are not tested.
 

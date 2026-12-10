@@ -32,10 +32,10 @@ describe("searchProducts", () => {
   const fetchMock = gatewayFetch as jest.Mock;
   const results = { items: [], page: 2, page_size: 20, total: 0 };
 
-  it("posts the query to /search/graphql and returns data.search", async () => {
+  it("posts the query to /v1/search/graphql and returns data.search", async () => {
     fetchMock.mockResolvedValue({ data: { search: results } });
     await expect(searchProducts({ q: "sub", page: 2 })).resolves.toEqual(results);
-    expect(fetchMock).toHaveBeenCalledWith("/search/graphql", {
+    expect(fetchMock).toHaveBeenCalledWith("/v1/search/graphql", {
       method: "POST",
       body: { query: expect.stringContaining("search("), variables: expect.objectContaining({ q: "sub", page: 2 }) },
       auth: false,
@@ -78,7 +78,7 @@ describe("getProduct", () => {
   it("returns null on 404", async () => {
     fetchMock.mockRejectedValue(new GatewayError(404, null));
     await expect(getProduct("p1")).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledWith("/products/p1", { auth: false });
+    expect(fetchMock).toHaveBeenCalledWith("/v1/products/p1", { auth: false });
   });
   it("returns null on 400 (malformed id)", async () => {
     fetchMock.mockRejectedValue(new GatewayError(400, null));

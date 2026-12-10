@@ -67,11 +67,11 @@ jobs:
         id: cfg
         run: |
           case "$SERVICE" in
-            orders)   port=3000 tag=Orders  jwt="payment orders" ;;  # GET /internal/orders/{id}/payment-details
-            catalog)  port=3002 tag=Catalog jwt="orders catalog" ;;  # /internal/reservations
+            orders)   port=3000 tag=Orders  jwt="payment orders" ;;  # GET /v1/internal/orders/{id}/payment-details
+            catalog)  port=3002 tag=Catalog jwt="orders catalog" ;;  # /v1/internal/reservations
             search)   port=3003 tag=""      jwt="" ;;  # GraphQL, not in openapi.yaml
             messaging) port=3004 tag=Messaging jwt="" ;;
-            users)    port=3005 tag=Users   jwt="gateway users" ;;  # GET /internal/users/{id}
+            users)    port=3005 tag=Users   jwt="gateway users" ;;  # GET /v1/internal/users/{id}
             payments) port=3006 tag=Payment jwt="" ;;
             emails)   port=3007 tag=Notif   jwt="" ;;
             *) echo "::error::No ZAP settings for service '$SERVICE'"; exit 1 ;;
@@ -85,7 +85,7 @@ jobs:
           # ZAP's API scan target: an OpenAPI file cut from the contract, or for Search the GraphQL endpoint
           # (behind the auth proxy) with its schema passed on the side.
           if [ "$SERVICE" = search ]; then
-            format=graphql target="http://localhost:$((port + 1000))/search/graphql" extra="--schema /zap/wrk/.zap/search.graphql"
+            format=graphql target="http://localhost:$((port + 1000))/v1/search/graphql" extra="--schema /zap/wrk/.zap/search.graphql"
           else
             format=openapi target="/zap/wrk/.zap/$SERVICE.json" extra=""
           fi
@@ -180,8 +180,8 @@ jobs:
             console.log("seeded product " + SEEDED_PRODUCT_ID);'
 
           # One RESERVED order owned by the scan user, created from the contract's own request example.
-          yq -o=json '.paths["/orders"].post.requestBody.content["application/json"].example' docs/contracts/openapi.yaml \
-            | curl --fail-with-body --silent --show-error -X POST http://localhost:3000/orders \
+          yq -o=json '.paths["/v1/orders"].post.requestBody.content["application/json"].example' docs/contracts/openapi.yaml \
+            | curl --fail-with-body --silent --show-error -X POST http://localhost:3000/v1/orders \
                 -H "content-type: application/json" \
                 -H "idempotency-key: $(cat /proc/sys/kernel/random/uuid)" \
                 -H "x-user-id: $ZAP_USER_ID" -H "x-user-email: $ZAP_USER_EMAIL" \
@@ -190,12 +190,12 @@ jobs:
           echo "ORDER_ID=$(jq -er .order_id "$RUNNER_TEMP/order.json")" >> "$GITHUB_ENV"
           echo "PRODUCT_ID=$(jq -er '.items[0].product_id' "$RUNNER_TEMP/order.json")" >> "$GITHUB_ENV"
 
-      # The scan user's profile, so the /users/me routes reach their handlers instead of only their 404s.
+      # The scan user's profile, so the /v1/users/me routes reach their handlers instead of only their 404s.
       - name: Create scan user
         id: user
         if: ${{ !cancelled() && steps.up.outcome == 'success' && inputs.service == 'users' }}
         run: |
-          curl --fail-with-body --silent --show-error -X POST http://localhost:3005/users             -H "content-type: application/json"             -H "x-user-id: $ZAP_USER_ID" -H "x-user-email: $ZAP_USER_EMAIL"             --data '{"username":"zap_scan"}'
+          curl --fail-with-body --silent --show-error -X POST http://localhost:3005/v1/users             -H "content-type: application/json"             -H "x-user-id: $ZAP_USER_ID" -H "x-user-email: $ZAP_USER_EMAIL"             --data '{"username":"zap_scan"}'
 
       # The service's operations from the contract, pointed at its auth proxy, with order_id/product_id
       # set to the records above. ZAP runs in Docker with the workspace mounted at /zap/wrk.

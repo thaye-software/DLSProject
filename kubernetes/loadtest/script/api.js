@@ -38,7 +38,7 @@ export function search(query) {
     pageSize: query.page_size,
   };
   const body = jsonWhen(
-    send(null, { service: 'search', method: 'POST', route: '/search/graphql', path: '/search/graphql', body: { query: SEARCH_QUERY, variables } }),
+    send(null, { service: 'search', method: 'POST', route: '/v1/search/graphql', path: '/v1/search/graphql', body: { query: SEARCH_QUERY, variables } }),
     200,
   );
   return body && body.data && body.data.search ? body.data.search : null;
@@ -47,7 +47,7 @@ export function search(query) {
 // ---------- Catalog (public) ----------
 
 export function getProduct(productId) {
-  const response = send(null, { service: 'catalog', method: 'GET', route: '/products/:id', path: `/products/${productId}` });
+  const response = send(null, { service: 'catalog', method: 'GET', route: '/v1/products/:id', path: `/v1/products/${productId}` });
   return jsonWhen(response, 200);
 }
 
@@ -57,8 +57,8 @@ export function isUsernameAvailable(username) {
   const response = send(null, {
     service: 'users',
     method: 'GET',
-    route: '/users/username-available',
-    path: '/users/username-available',
+    route: '/v1/users/username-available',
+    path: '/v1/users/username-available',
     query: { username },
   });
   return jsonWhen(response, 200);
@@ -69,8 +69,8 @@ export function createProfile(user) {
   const response = send(user, {
     service: 'users',
     method: 'POST',
-    route: '/users',
-    path: '/users',
+    route: '/v1/users',
+    path: '/v1/users',
     body: { username: user.username },
     expected: [200, 201],
   });
@@ -78,11 +78,11 @@ export function createProfile(user) {
 }
 
 export function getProfile(user) {
-  return jsonWhen(send(user, { service: 'users', method: 'GET', route: '/users/me', path: '/users/me' }), 200);
+  return jsonWhen(send(user, { service: 'users', method: 'GET', route: '/v1/users/me', path: '/v1/users/me' }), 200);
 }
 
 export function updateProfile(user, changes) {
-  const response = send(user, { service: 'users', method: 'PATCH', route: '/users/me', path: '/users/me', body: changes });
+  const response = send(user, { service: 'users', method: 'PATCH', route: '/v1/users/me', path: '/v1/users/me', body: changes });
   return jsonWhen(response, 200);
 }
 
@@ -90,8 +90,8 @@ export function setAddress(user, address) {
   const response = send(user, {
     service: 'users',
     method: 'PUT',
-    route: '/users/me/address',
-    path: '/users/me/address',
+    route: '/v1/users/me/address',
+    path: '/v1/users/me/address',
     body: address,
   });
   return jsonWhen(response, 200);
@@ -101,8 +101,8 @@ export function removeAddress(user) {
   const response = send(user, {
     service: 'users',
     method: 'DELETE',
-    route: '/users/me/address',
-    path: '/users/me/address',
+    route: '/v1/users/me/address',
+    path: '/v1/users/me/address',
     expected: [204],
   });
   return response.status === 204;
@@ -112,8 +112,8 @@ export function uploadAvatar(user) {
   const response = send(user, {
     service: 'users',
     method: 'PUT',
-    route: '/users/me/avatar',
-    path: '/users/me/avatar',
+    route: '/v1/users/me/avatar',
+    path: '/v1/users/me/avatar',
     body: AVATAR_PNG,
     headers: { 'Content-Type': 'image/png' },
   });
@@ -121,7 +121,7 @@ export function uploadAvatar(user) {
 }
 
 export function deleteAccount(user) {
-  const response = send(user, { service: 'users', method: 'DELETE', route: '/users/me', path: '/users/me', expected: [204] });
+  const response = send(user, { service: 'users', method: 'DELETE', route: '/v1/users/me', path: '/v1/users/me', expected: [204] });
   return response.status === 204;
 }
 
@@ -132,8 +132,8 @@ export function openConversation(user, productId) {
   const response = send(user, {
     service: 'messaging',
     method: 'POST',
-    route: '/conversations',
-    path: '/conversations',
+    route: '/v1/conversations',
+    path: '/v1/conversations',
     body: { product_id: productId },
     expected: [200, 201],
   });
@@ -142,7 +142,7 @@ export function openConversation(user, productId) {
 
 // A customer gets their own conversations, an admin gets all of them.
 export function listConversations(user) {
-  const response = send(user, { service: 'messaging', method: 'GET', route: '/conversations', path: '/conversations' });
+  const response = send(user, { service: 'messaging', method: 'GET', route: '/v1/conversations', path: '/v1/conversations' });
   const page = jsonWhen(response, 200);
   return page ? page.items : [];
 }
@@ -151,8 +151,8 @@ export function listMessages(user, conversationId) {
   const response = send(user, {
     service: 'messaging',
     method: 'GET',
-    route: '/conversations/:id/messages',
-    path: `/conversations/${conversationId}/messages`,
+    route: '/v1/conversations/:id/messages',
+    path: `/v1/conversations/${conversationId}/messages`,
     query: { limit: 50 },
   });
   return jsonWhen(response, 200);
@@ -162,8 +162,8 @@ export function sendMessage(user, conversationId, content) {
   const response = send(user, {
     service: 'messaging',
     method: 'POST',
-    route: '/conversations/:id/messages',
-    path: `/conversations/${conversationId}/messages`,
+    route: '/v1/conversations/:id/messages',
+    path: `/v1/conversations/${conversationId}/messages`,
     body: { content },
     headers: { 'Idempotency-Key': uuid() },
     expected: [201],
@@ -175,8 +175,8 @@ export function markRead(user, conversationId) {
   const response = send(user, {
     service: 'messaging',
     method: 'POST',
-    route: '/conversations/:id/read',
-    path: `/conversations/${conversationId}/read`,
+    route: '/v1/conversations/:id/read',
+    path: `/v1/conversations/${conversationId}/read`,
     expected: [204],
   });
   return response.status === 204;
@@ -189,8 +189,8 @@ export function createOrder(user, productId, address) {
   const response = send(user, {
     service: 'orders',
     method: 'POST',
-    route: '/orders',
-    path: '/orders',
+    route: '/v1/orders',
+    path: '/v1/orders',
     body: {
       items: [{ product_id: productId, quantity: 1 }],
       offer_token: null,
@@ -205,13 +205,13 @@ export function createOrder(user, productId, address) {
 
 // A customer gets their own orders, an admin gets all of them.
 export function listOrders(user, query) {
-  const response = send(user, { service: 'orders', method: 'GET', route: '/orders', path: '/orders', query });
+  const response = send(user, { service: 'orders', method: 'GET', route: '/v1/orders', path: '/v1/orders', query });
   const page = jsonWhen(response, 200);
   return page ? page.items : [];
 }
 
 export function getOrder(user, orderId) {
-  const response = send(user, { service: 'orders', method: 'GET', route: '/orders/:id', path: `/orders/${orderId}` });
+  const response = send(user, { service: 'orders', method: 'GET', route: '/v1/orders/:id', path: `/v1/orders/${orderId}` });
   return jsonWhen(response, 200);
 }
 
@@ -220,8 +220,8 @@ export function cancelOrder(user, orderId) {
   const response = send(user, {
     service: 'orders',
     method: 'POST',
-    route: '/orders/:id/cancel',
-    path: `/orders/${orderId}/cancel`,
+    route: '/v1/orders/:id/cancel',
+    path: `/v1/orders/${orderId}/cancel`,
     expected: [200, 409],
   });
   return jsonWhen(response, 200);
@@ -232,8 +232,8 @@ export function changeOrderStatus(admin, orderId, status) {
   const response = send(admin, {
     service: 'orders',
     method: 'PATCH',
-    route: '/orders/:id/status',
-    path: `/orders/${orderId}/status`,
+    route: '/v1/orders/:id/status',
+    path: `/v1/orders/${orderId}/status`,
     body: { status },
     expected: [200, 409],
   });
@@ -246,8 +246,8 @@ export function startPayment(user, orderId) {
   const response = send(user, {
     service: 'payment',
     method: 'POST',
-    route: '/payments',
-    path: '/payments',
+    route: '/v1/payments',
+    path: '/v1/payments',
     body: { order_id: orderId },
     expected: [201],
   });
@@ -260,8 +260,8 @@ export function sendContactMessage(name, email, message) {
   const response = send(null, {
     service: 'notif',
     method: 'POST',
-    route: '/contact',
-    path: '/contact',
+    route: '/v1/contact',
+    path: '/v1/contact',
     body: { name, email, message },
     expected: [202],
   });

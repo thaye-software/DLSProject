@@ -63,7 +63,7 @@ PENDING/PROCESSING/SHIPPED/DELIVERED/RETURNED --admin REFUNDED--> REFUNDED + ord
 
 ### HTTP
 
-See `docs/contracts/openapi.yaml`: `POST /orders`, `GET /orders`, `GET /orders/{order_id}`, `POST /orders/{order_id}/cancel`, `PATCH /orders/{order_id}/status` (admin), and internal `GET /internal/orders/{order_id}/payment-details` (Payment). Outbound: Catalog `POST /internal/reservations` and `DELETE /internal/reservations/{order_id}`
+See `docs/contracts/openapi.yaml`: `POST /v1/orders`, `GET /v1/orders`, `GET /v1/orders/{order_id}`, `POST /v1/orders/{order_id}/cancel`, `PATCH /v1/orders/{order_id}/status` (admin), and internal `GET /v1/internal/orders/{order_id}/payment-details` (Payment). Outbound: Catalog `POST /v1/internal/reservations` and `DELETE /v1/internal/reservations/{order_id}`
 
 ## Data model (PostgreSQL)
 

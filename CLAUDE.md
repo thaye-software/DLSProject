@@ -4,7 +4,7 @@
 
 ## Architecture v3 (target)
 
-**Edge:** User/Admin Frontend --HTTP--> API Gateway (routes). Login, signup and token refresh go straight to Supabase Auth, which issues the user JWTs. The gateway handles all request auth itself: for every protected route it checks the JWT against Supabase's signing keys, then asks Users (`GET /internal/users/{id}`, cached 30 s) for the role and whether the account is deleted or has no profile yet, and forwards `X-User-Id` / `X-User-Email` / `X-User-Role`. The frontend also talks to Supabase Realtime (WebSocket, chat), Stripe (Stripe.js payment confirm) and PostHog (analytics).
+**Edge:** User/Admin Frontend --HTTP--> API Gateway (routes). Login, signup and token refresh go straight to Supabase Auth, which issues the user JWTs. The gateway handles all request auth itself: for every protected route it checks the JWT against Supabase's signing keys, then asks Users (`GET /v1/internal/users/{id}`, cached 30 s) for the role and whether the account is deleted or has no profile yet, and forwards `X-User-Id` / `X-User-Email` / `X-User-Role`. The frontend also talks to Supabase Realtime (WebSocket, chat), Stripe (Stripe.js payment confirm) and PostHog (analytics).
 
 **API Gateway (HTTP/REST) routes to:** Search, Users, Editorial, Messaging, Catalog, Auctions, Orders, Payment, Notif/Email.
 

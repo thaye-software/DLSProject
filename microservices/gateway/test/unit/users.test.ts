@@ -88,7 +88,7 @@ describe("CachedUserDirectory", () => {
     expect(await cache.lookup("a")).toEqual(admin);
   });
 
-  it("never caches a missing profile, so the request after POST /users sees the new one", async () => {
+  it("never caches a missing profile, so the request after POST /v1/users sees the new one", async () => {
     const { cache, inner } = setup([{ kind: "no_profile" }, customer]);
 
     expect(await cache.lookup("a")).toEqual({ kind: "no_profile" });

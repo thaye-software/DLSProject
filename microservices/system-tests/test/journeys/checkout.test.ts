@@ -90,13 +90,13 @@ describe("checkout (Orders → Catalog → Payment → Orders → Catalog + Noti
     const owner = await signUp();
     const order = await placeOrder(owner, [(await seedProduct()).productId]);
 
-    const response = await (await signUp()).api.call("POST", "/payments", { body: { order_id: order.order_id } });
+    const response = await (await signUp()).api.call("POST", "/v1/payments", { body: { order_id: order.order_id } });
 
     expect(response.status).toBe(404);
   });
 
   it("answers 404 for a payment on an order that does not exist", async () => {
-    const response = await (await signUp()).api.call("POST", "/payments", { body: { order_id: randomUUID() } });
+    const response = await (await signUp()).api.call("POST", "/v1/payments", { body: { order_id: randomUUID() } });
 
     expect(response.status).toBe(404);
   });

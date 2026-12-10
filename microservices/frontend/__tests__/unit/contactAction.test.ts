@@ -12,7 +12,7 @@ const data = { customerName: "Ann", customerEmail: "a@b.dk", customerPhoneNumber
 
 test("posts the gateway ContactMessage without auth and folds the phone into the message", async () => {
   expect(await sendEmail(data)).toEqual({ ok: true });
-  expect(gatewayFetch).toHaveBeenCalledWith("/contact", {
+  expect(gatewayFetch).toHaveBeenCalledWith("/v1/contact", {
     method: "POST",
     auth: false,
     body: { name: "Ann", email: "a@b.dk", message: "Hello there!\n\nPhone: 123" },

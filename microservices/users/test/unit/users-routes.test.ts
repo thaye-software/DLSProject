@@ -27,13 +27,13 @@ async function expectProblem(response: Response, status: number, code: string) {
 
 describe("gateway headers", () => {
   it.each([
-    ["GET", "/users/me"],
-    ["PATCH", "/users/me"],
-    ["DELETE", "/users/me"],
-    ["PUT", "/users/me/address"],
-    ["DELETE", "/users/me/address"],
-    ["PUT", "/users/me/avatar"],
-    ["POST", "/users"],
+    ["GET", "/v1/users/me"],
+    ["PATCH", "/v1/users/me"],
+    ["DELETE", "/v1/users/me"],
+    ["PUT", "/v1/users/me/address"],
+    ["DELETE", "/v1/users/me/address"],
+    ["PUT", "/v1/users/me/avatar"],
+    ["POST", "/v1/users"],
   ])("%s %s answers 401 without a valid X-User-Id", async (method, path) => {
     const baseUrl = await serve();
 
@@ -43,9 +43,9 @@ describe("gateway headers", () => {
   });
 });
 
-describe("POST /users", () => {
+describe("POST /v1/users", () => {
   const post = (baseUrl: string, body: unknown, headers: Record<string, string> = asUser) =>
-    fetch(`${baseUrl}/users`, { method: "POST", headers: { ...json, ...headers }, body: JSON.stringify(body) });
+    fetch(`${baseUrl}/v1/users`, { method: "POST", headers: { ...json, ...headers }, body: JSON.stringify(body) });
 
   it("creates the user from the gateway headers and answers 201", async () => {
     const createUser = vi.fn(async () => ({ kind: "created" as const, user: aUser({ version: 1, address: null }) }));
@@ -97,18 +97,18 @@ describe("POST /users", () => {
   it("answers 422 for malformed JSON", async () => {
     const baseUrl = await serve();
 
-    const response = await fetch(`${baseUrl}/users`, { method: "POST", headers: { ...json, ...asUser }, body: "{" });
+    const response = await fetch(`${baseUrl}/v1/users`, { method: "POST", headers: { ...json, ...asUser }, body: "{" });
 
     await expectProblem(response, 422, "validation_error");
   });
 });
 
-describe("GET /users/username-available", () => {
+describe("GET /v1/users/username-available", () => {
   it("answers whether the username is free, without login", async () => {
     const baseUrl = await serve({ isUsernameTaken: async (username) => username === "mette_j" });
 
-    const taken = await fetch(`${baseUrl}/users/username-available?username=mette_j`);
-    const free = await fetch(`${baseUrl}/users/username-available?username=lars.k`);
+    const taken = await fetch(`${baseUrl}/v1/users/username-available?username=mette_j`);
+    const free = await fetch(`${baseUrl}/v1/users/username-available?username=lars.k`);
 
     const validate = contractSchema("UsernameAvailability");
     const [takenBody, freeBody] = [await taken.json(), await free.json()];
@@ -120,15 +120,15 @@ describe("GET /users/username-available", () => {
   it("answers 422 for an invalid username", async () => {
     const baseUrl = await serve();
 
-    await expectProblem(await fetch(`${baseUrl}/users/username-available?username=a`), 422, "validation_error");
+    await expectProblem(await fetch(`${baseUrl}/v1/users/username-available?username=a`), 422, "validation_error");
   });
 });
 
-describe("GET /users/me", () => {
+describe("GET /v1/users/me", () => {
   it("answers the profile with its address", async () => {
     const baseUrl = await serve({ getProfile: async () => aUser() });
 
-    const body = await expectUser(await fetch(`${baseUrl}/users/me`, { headers: asUser }));
+    const body = await expectUser(await fetch(`${baseUrl}/v1/users/me`, { headers: asUser }));
 
     expect(body.address).toEqual({
       address_line_1: "Nørregade 12",
@@ -142,13 +142,13 @@ describe("GET /users/me", () => {
   it("answers 404 when there is no profile", async () => {
     const baseUrl = await serve();
 
-    await expectProblem(await fetch(`${baseUrl}/users/me`, { headers: asUser }), 404, "not_found");
+    await expectProblem(await fetch(`${baseUrl}/v1/users/me`, { headers: asUser }), 404, "not_found");
   });
 });
 
-describe("PATCH /users/me", () => {
+describe("PATCH /v1/users/me", () => {
   const patch = (baseUrl: string, body: unknown) =>
-    fetch(`${baseUrl}/users/me`, { method: "PATCH", headers: { ...json, ...asUser }, body: JSON.stringify(body) });
+    fetch(`${baseUrl}/v1/users/me`, { method: "PATCH", headers: { ...json, ...asUser }, body: JSON.stringify(body) });
 
   it("passes only the fields sent, with null clearing a field", async () => {
     const updateProfile = vi.fn(async () => ({ kind: "updated" as const, user: aUser() }));
@@ -184,12 +184,12 @@ describe("PATCH /users/me", () => {
   });
 });
 
-describe("DELETE /users/me", () => {
+describe("DELETE /v1/users/me", () => {
   it.each(["deleted", "already_deleted"] as const)("answers 204 when %s", async (result) => {
     const deleteAccount = vi.fn(async () => result);
     const baseUrl = await serve({ deleteAccount });
 
-    const response = await fetch(`${baseUrl}/users/me`, { method: "DELETE", headers: asUser });
+    const response = await fetch(`${baseUrl}/v1/users/me`, { method: "DELETE", headers: asUser });
 
     expect(response.status).toBe(204);
     expect(deleteAccount).toHaveBeenCalledWith(USER_ID);
@@ -198,13 +198,13 @@ describe("DELETE /users/me", () => {
   it("answers 404 for an unknown user", async () => {
     const baseUrl = await serve();
 
-    await expectProblem(await fetch(`${baseUrl}/users/me`, { method: "DELETE", headers: asUser }), 404, "not_found");
+    await expectProblem(await fetch(`${baseUrl}/v1/users/me`, { method: "DELETE", headers: asUser }), 404, "not_found");
   });
 });
 
-describe("PUT /users/me/address", () => {
+describe("PUT /v1/users/me/address", () => {
   const put = (baseUrl: string, body: unknown) =>
-    fetch(`${baseUrl}/users/me/address`, { method: "PUT", headers: { ...json, ...asUser }, body: JSON.stringify(body) });
+    fetch(`${baseUrl}/v1/users/me/address`, { method: "PUT", headers: { ...json, ...asUser }, body: JSON.stringify(body) });
 
   it("saves the address, treating missing or empty optional lines as null", async () => {
     const setAddress = vi.fn(async () => aUser());
@@ -228,11 +228,11 @@ describe("PUT /users/me/address", () => {
   });
 });
 
-describe("DELETE /users/me/address", () => {
+describe("DELETE /v1/users/me/address", () => {
   it("answers 204", async () => {
     const baseUrl = await serve({ removeAddress: async () => aUser({ address: null }) });
 
-    const response = await fetch(`${baseUrl}/users/me/address`, { method: "DELETE", headers: asUser });
+    const response = await fetch(`${baseUrl}/v1/users/me/address`, { method: "DELETE", headers: asUser });
 
     expect(response.status).toBe(204);
   });
@@ -240,13 +240,13 @@ describe("DELETE /users/me/address", () => {
   it("answers 404 for a deleted or missing user", async () => {
     const baseUrl = await serve();
 
-    await expectProblem(await fetch(`${baseUrl}/users/me/address`, { method: "DELETE", headers: asUser }), 404, "not_found");
+    await expectProblem(await fetch(`${baseUrl}/v1/users/me/address`, { method: "DELETE", headers: asUser }), 404, "not_found");
   });
 });
 
-describe("PUT /users/me/avatar", () => {
+describe("PUT /v1/users/me/avatar", () => {
   const put = (baseUrl: string, contentType: string, body: Buffer) =>
-    fetch(`${baseUrl}/users/me/avatar`, { method: "PUT", headers: { ...asUser, "content-type": contentType }, body: new Uint8Array(body) });
+    fetch(`${baseUrl}/v1/users/me/avatar`, { method: "PUT", headers: { ...asUser, "content-type": contentType }, body: new Uint8Array(body) });
 
   it.each([
     { contentType: "image/png", bytes: PNG_BYTES },
@@ -292,6 +292,6 @@ describe("unexpected errors", () => {
       },
     });
 
-    await expectProblem(await fetch(`${baseUrl}/users/me`, { headers: asUser }), 500, "internal_error");
+    await expectProblem(await fetch(`${baseUrl}/v1/users/me`, { headers: asUser }), 500, "internal_error");
   });
 });

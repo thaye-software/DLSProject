@@ -13,7 +13,7 @@ export async function sendEmail(data: z.infer<typeof contactFormSchema>): Promis
   const phone = data.customerPhoneNumber?.trim();
   const message = phone ? `${data.customerMessage}\n\nPhone: ${phone}` : data.customerMessage;
   try {
-    await gatewayFetch("/contact", {
+    await gatewayFetch("/v1/contact", {
       method: "POST",
       auth: false,
       body: { name: data.customerName, email: data.customerEmail, message },

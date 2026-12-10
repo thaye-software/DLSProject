@@ -43,7 +43,7 @@ export const options = {
   },
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],
   // The default tags without url: every product and order id would otherwise become its own series in Prometheus.
-  // The name tag (GET /products/:id) says which endpoint a request went to.
+  // The name tag (GET /v1/products/:id) says which endpoint a request went to.
   systemTags: ['proto', 'status', 'method', 'name', 'group', 'check', 'error', 'error_code', 'scenario', 'expected_response'],
 };
 

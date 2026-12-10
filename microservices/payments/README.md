@@ -2,16 +2,16 @@
 
 Takes the customer's money for a reserved order through Stripe, and refunds it on request. Stateless: no database, Stripe is the record. Migrates the monolith's PaymentIntent creation (`monolith/.../app/orders/checkout/payment/page.tsx`) and Stripe webhook (`monolith/.../app/api/webhooks/stripe/route.ts`).
 
-Contracts: `../docs/contracts/openapi.yaml` (`POST /payments`, `POST /webhooks/stripe`, Orders' `GET /internal/orders/{order_id}/payment-details`) and `../docs/contracts/asyncapi.yaml`.
+Contracts: `../docs/contracts/openapi.yaml` (`POST /v1/payments`, `POST /webhooks/stripe`, Orders' `GET /v1/internal/orders/{order_id}/payment-details`) and `../docs/contracts/asyncapi.yaml`.
 
 ## Interface
 
 | Direction | What | Notes |
 |---|---|---|
-| HTTP in | `POST /payments` | Public via gateway, trusts `X-User-Id`. Creates or returns the order's PaymentIntent (idempotency key = order id). `404` if the order is missing or belongs to someone else, `409` if it is not RESERVED. |
+| HTTP in | `POST /v1/payments` | Public via gateway, trusts `X-User-Id`. Creates or returns the order's PaymentIntent (idempotency key = order id). `404` if the order is missing or belongs to someone else, `409` if it is not RESERVED. |
 | HTTP in | `POST /webhooks/stripe` | Public, `Stripe-Signature` verified. Answers `200` only after RabbitMQ confirms the publish, otherwise `500` so Stripe retries. Events for PaymentIntents without `order_id`/`user_id` metadata (not created by Payment) get `200` and are ignored. Not served when `PAYMENT_PROVIDER=fake`. |
 | HTTP in | `GET /health` | `200` when the RabbitMQ channel is open. |
-| HTTP out | Orders `GET /internal/orders/{order_id}/payment-details` | Service JWT, see `docs/contracts/README.md` §5. |
+| HTTP out | Orders `GET /v1/internal/orders/{order_id}/payment-details` | Service JWT, see `docs/contracts/README.md` §5. |
 | Publishes | `payment_complete`, `payment_failed`, `payment_refunded` on `payment.events` | CloudEvent `id` = UUIDv5 of the Stripe event id. |
 | RabbitMQ in | `order_cancelled`, `order_expired`, `refund_requested` on `order.events` | Queue `payment.order.events`, dead letters to `payment.order.events.dlq`. Each handled event logs its outcome (`no_intent`, `already_canceled`, `already_paid`, `cancelled`, `not_cancellable`). |
 
@@ -62,7 +62,7 @@ Package by feature, with each feature split into layers:
 
 ```
 src/
-  payment-session/     POST /payments
+  payment-session/     POST /v1/payments
     payment-session-controller.ts   route + X-User-Id/body validation
     payment-session-service.ts      createPaymentSession (Orders lookup, Stripe intent)
     payment-session-types.ts
@@ -99,5 +99,5 @@ Every consumer is safe whatever order its messages arrive in relative to the Str
 
 ## Known limitations
 
-- **Stripe Search lags by up to about a minute.** An `order_cancelled` that arrives seconds after `POST /payments` may not find the PaymentIntent, which then stays open. While it catches up, Search can also return a PaymentIntent and then miss it on the next query (seen in test mode: settled after about 45 s). If the customer pays it anyway, Orders receives `payment_complete` for a cancelled order and sends `refund_requested` naming the PaymentIntent, so the money goes back without waiting for Search.
+- **Stripe Search lags by up to about a minute.** An `order_cancelled` that arrives seconds after `POST /v1/payments` may not find the PaymentIntent, which then stays open. While it catches up, Search can also return a PaymentIntent and then miss it on the next query (seen in test mode: settled after about 45 s). If the customer pays it anyway, Orders receives `payment_complete` for a cancelled order and sends `refund_requested` naming the PaymentIntent, so the money goes back without waiting for Search.
 - Prices are DKK only. Payment still passes the `currency` from Orders to Stripe instead of hardcoding it.

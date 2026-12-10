@@ -6,7 +6,7 @@ import { INTERNAL_JWT_SECRET, serve } from "../support/serve.js";
 import { USER_ID } from "../fixtures/orders.js";
 
 const ORDER_ID = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
-const PATH = `/internal/orders/${ORDER_ID}/payment-details`;
+const PATH = `/v1/internal/orders/${ORDER_ID}/payment-details`;
 
 const payable: PaymentDetailsResult = {
   outcome: "payable",
@@ -58,7 +58,7 @@ function expectProblem(json: unknown, code: string) {
   expect((json as { type: string }).type).toBe(`https://limitedwatches.dk/problems/${code}`);
 }
 
-describe("GET /internal/orders/{order_id}/payment-details", () => {
+describe("GET /v1/internal/orders/{order_id}/payment-details", () => {
   it("answers 200 with the contract's example PaymentDetails", async () => {
     const { response, json, getPaymentDetails } = await request();
 
@@ -66,7 +66,7 @@ describe("GET /internal/orders/{order_id}/payment-details", () => {
     const validate = contractSchema("PaymentDetails");
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
     const example =
-      openApi.paths["/internal/orders/{order_id}/payment-details"].get.responses["200"].content["application/json"].example;
+      openApi.paths["/v1/internal/orders/{order_id}/payment-details"].get.responses["200"].content["application/json"].example;
     expect(json).toEqual({ ...example, expires_at: new Date(example.expires_at).toISOString() });
     expect(getPaymentDetails).toHaveBeenCalledWith(ORDER_ID);
   });
@@ -79,7 +79,7 @@ describe("GET /internal/orders/{order_id}/payment-details", () => {
   });
 
   it("answers 404 for an id that is not a UUID, without a lookup", async () => {
-    const { response, getPaymentDetails } = await request({ path: "/internal/orders/abc/payment-details" });
+    const { response, getPaymentDetails } = await request({ path: "/v1/internal/orders/abc/payment-details" });
 
     expect(response.status).toBe(404);
     expect(getPaymentDetails).not.toHaveBeenCalled();

@@ -43,18 +43,18 @@ export type UpdateOrderStatusRequest = {
 // Orders rejects any non-null offer_token (422), so it is always null here.
 // The caller owns the Idempotency-Key (one per form), so Orders replays a retried submit instead of reserving twice.
 export const createOrder = (request: Omit<CreateOrderRequest, "offer_token">, idempotencyKey: string) =>
-  gatewayFetch<Order>("/orders", {
+  gatewayFetch<Order>("/v1/orders", {
     method: "POST",
     body: { ...request, offer_token: null },
     headers: { "idempotency-key": idempotencyKey },
   });
 
-export const getOrder = (orderId: string) => gatewayFetch<Order>(`/orders/${encodeURIComponent(orderId)}`);
+export const getOrder = (orderId: string) => gatewayFetch<Order>(`/v1/orders/${encodeURIComponent(orderId)}`);
 
-export const listOrders = (page?: number) => gatewayFetch<OrderPage>("/orders", { query: { page } });
+export const listOrders = (page?: number) => gatewayFetch<OrderPage>("/v1/orders", { query: { page } });
 
 export const cancelOrder = (orderId: string) =>
-  gatewayFetch<Order>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST" });
+  gatewayFetch<Order>(`/v1/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST" });
 
 export const updateOrderStatus = (orderId: string, body: UpdateOrderStatusRequest) =>
-  gatewayFetch<Order>(`/orders/${encodeURIComponent(orderId)}/status`, { method: "PATCH", body });
+  gatewayFetch<Order>(`/v1/orders/${encodeURIComponent(orderId)}/status`, { method: "PATCH", body });

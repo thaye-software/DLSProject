@@ -56,11 +56,12 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/users/username-available?username={{username}}",
+          "raw": "{{baseUrl}}/v1/users/username-available?username={{username}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "username-available"
           ],
@@ -103,11 +104,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users",
+          "raw": "{{baseUrl}}/v1/users",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users"
           ]
         },
@@ -144,11 +146,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me",
+          "raw": "{{baseUrl}}/v1/users/me",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me"
           ]
@@ -185,11 +188,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me",
+          "raw": "{{baseUrl}}/v1/users/me",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me"
           ]
@@ -230,11 +234,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me/address",
+          "raw": "{{baseUrl}}/v1/users/me/address",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me",
             "address"
@@ -273,11 +278,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me/address",
+          "raw": "{{baseUrl}}/v1/users/me/address",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me",
             "address"
@@ -311,11 +317,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me",
+          "raw": "{{baseUrl}}/v1/users/me",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me"
           ]
@@ -348,11 +355,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/users/me",
+          "raw": "{{baseUrl}}/v1/users/me",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "users",
             "me"
           ]

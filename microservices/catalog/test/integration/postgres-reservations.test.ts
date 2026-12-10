@@ -376,12 +376,12 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     expect((await store.reservations()).find((reservation) => reservation.orderId === orderId)?.status).toBe("released");
   });
 
-  it("writes stock and the outbox when POST /internal/reservations answers 201", async () => {
+  it("writes stock and the outbox when POST /v1/internal/reservations answers 201", async () => {
     const product = await insertProduct(watch({ stock: 2 }));
     const orderId = randomUUID();
     const baseUrl = await serve(httpCatalog());
 
-    const response = await fetch(`${baseUrl}/internal/reservations`, {
+    const response = await fetch(`${baseUrl}/v1/internal/reservations`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${await serviceToken()}`,
@@ -400,13 +400,13 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     expect(await eventsFor(orderId)).toHaveLength(1);
   });
 
-  it("leaves stock and the outbox unchanged when POST /internal/reservations answers 409", async () => {
+  it("leaves stock and the outbox unchanged when POST /v1/internal/reservations answers 409", async () => {
     const product = await insertProduct(watch({ stock: 0 }));
     const before = await store.events();
     const orderId = randomUUID();
     const baseUrl = await serve(httpCatalog());
 
-    const response = await fetch(`${baseUrl}/internal/reservations`, {
+    const response = await fetch(`${baseUrl}/v1/internal/reservations`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${await serviceToken()}`,
@@ -426,12 +426,12 @@ describe("Postgres products, reservations, and the availability outbox", () => {
     expect(await store.events()).toEqual(before);
   });
 
-  it("returns the stock when DELETE /internal/reservations answers 204", async () => {
+  it("returns the stock when DELETE /v1/internal/reservations answers 204", async () => {
     const product = await insertProduct(watch({ stock: 2 }));
     const { orderId } = await reserve(product);
     const baseUrl = await serve(httpCatalog());
 
-    const response = await fetch(`${baseUrl}/internal/reservations/${orderId}`, {
+    const response = await fetch(`${baseUrl}/v1/internal/reservations/${orderId}`, {
       method: "DELETE",
       headers: { authorization: `Bearer ${await serviceToken()}` },
     });

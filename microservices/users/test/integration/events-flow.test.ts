@@ -90,14 +90,14 @@ describe("HTTP → Users → user.events", () => {
     const userId = randomUUID();
     const headers = { "content-type": "application/json", "x-user-id": userId, "x-user-email": "mette@example.com" };
 
-    const created = await fetch(`${baseUrl}/users`, { method: "POST", headers, body: JSON.stringify({ username: "mette_j" }) });
+    const created = await fetch(`${baseUrl}/v1/users`, { method: "POST", headers, body: JSON.stringify({ username: "mette_j" }) });
     expect(created.status).toBe(201);
-    const patched = await fetch(`${baseUrl}/users/me`, { method: "PATCH", headers, body: JSON.stringify({ first_name: "Mette" }) });
+    const patched = await fetch(`${baseUrl}/v1/users/me`, { method: "PATCH", headers, body: JSON.stringify({ first_name: "Mette" }) });
     expect((await patched.json()).version).toBe(2);
 
-    const deleted = await fetch(`${baseUrl}/users/me`, { method: "DELETE", headers });
+    const deleted = await fetch(`${baseUrl}/v1/users/me`, { method: "DELETE", headers });
     expect(deleted.status).toBe(204);
-    expect((await fetch(`${baseUrl}/users/me`, { method: "DELETE", headers })).status).toBe(204);
+    expect((await fetch(`${baseUrl}/v1/users/me`, { method: "DELETE", headers })).status).toBe(204);
 
     await vi.waitFor(() => expect(eventsFor(userId)).toHaveLength(1), BROKER_WAIT);
     const [message] = eventsFor(userId);
@@ -109,7 +109,7 @@ describe("HTTP → Users → user.events", () => {
     expect(message!.properties).toMatchObject({ contentType: "application/cloudevents+json", messageId: event.id, deliveryMode: 2 });
 
     // The profile is gone for the user; the gateway sees the account as deleted.
-    expect((await fetch(`${baseUrl}/users/me`, { headers })).status).toBe(404);
+    expect((await fetch(`${baseUrl}/v1/users/me`, { headers })).status).toBe(404);
     expect(await database.outboxEvent.count({ where: { id: event.id, publishedAt: { not: null } } })).toBe(1);
   });
 

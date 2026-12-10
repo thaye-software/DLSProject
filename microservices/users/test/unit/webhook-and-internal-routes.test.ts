@@ -76,7 +76,7 @@ describe("POST /webhooks/supabase/email-confirmed", () => {
   });
 });
 
-describe("GET /internal/users/{user_id}", () => {
+describe("GET /v1/internal/users/{user_id}", () => {
   async function serviceJwt({ issuer = "gateway", audience = "users", lifetimeS = 60 } = {}) {
     const now = Math.floor(Date.now() / 1000);
     return new SignJWT({})
@@ -89,7 +89,7 @@ describe("GET /internal/users/{user_id}", () => {
   }
 
   const get = async (baseUrl: string, token: string, userId = USER_ID) =>
-    fetch(`${baseUrl}/internal/users/${userId}`, { headers: { authorization: `Bearer ${token}` } });
+    fetch(`${baseUrl}/v1/internal/users/${userId}`, { headers: { authorization: `Bearer ${token}` } });
 
   it("answers role and deleted state to the gateway", async () => {
     const baseUrl = await serve({ getUser: async () => aUser({ role: "admin" }) });

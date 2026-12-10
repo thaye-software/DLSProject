@@ -10,7 +10,7 @@ type UserJson = { username: string; role: "customer" | "admin" };
 
 const toProfile = ({ username, role }: UserJson): Profile => ({ username, role });
 
-const postProfile = (username: string) => gatewayFetch<UserJson>("/users", { method: "POST", body: { username } });
+const postProfile = (username: string) => gatewayFetch<UserJson>("/v1/users", { method: "POST", body: { username } });
 
 export async function ensureProfile(): Promise<ProfileStatus> {
   const supabase = await createClient();
@@ -20,7 +20,7 @@ export async function ensureProfile(): Promise<ProfileStatus> {
   if (!user) return { kind: "signed_out" };
 
   try {
-    return { kind: "ready", profile: toProfile(await gatewayFetch<UserJson>("/users/me")) };
+    return { kind: "ready", profile: toProfile(await gatewayFetch<UserJson>("/v1/users/me")) };
   } catch (e) {
     if (!isProblem(e, "profile_required")) throw e;
   }
@@ -37,7 +37,7 @@ export async function ensureProfile(): Promise<ProfileStatus> {
 
 export async function getMyProfile(): Promise<Profile | null> {
   try {
-    return toProfile(await gatewayFetch<UserJson>("/users/me"));
+    return toProfile(await gatewayFetch<UserJson>("/v1/users/me"));
   } catch {
     return null;
   }

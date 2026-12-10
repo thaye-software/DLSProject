@@ -28,7 +28,7 @@ async function postOrder({
   });
   const baseUrl = await serve({ createOrder });
   const definedHeaders = Object.fromEntries(Object.entries(headers).filter(([, value]) => value !== undefined)) as Record<string, string>;
-  const response = await fetch(`${baseUrl}/orders`, {
+  const response = await fetch(`${baseUrl}/v1/orders`, {
     method: "POST",
     headers: { "content-type": "application/json", ...definedHeaders },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -42,14 +42,14 @@ function expectProblem(json: unknown, code: string) {
   expect((json as { type: string }).type).toBe(`https://limitedwatches.dk/problems/${code}`);
 }
 
-describe("POST /orders", () => {
+describe("POST /v1/orders", () => {
   it("answers 201 with an Order that matches the contract", async () => {
     const { response, json } = await postOrder();
 
     expect(response.status).toBe(201);
     const validate = contractSchema("Order");
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
-    const example = openApi.paths["/orders"].post.responses["201"].content["application/json"].example;
+    const example = openApi.paths["/v1/orders"].post.responses["201"].content["application/json"].example;
     // Same instants; toISOString always prints milliseconds.
     const iso = (value: string) => new Date(value).toISOString();
     expect(json).toEqual({ ...example, created_at: iso(example.created_at), expires_at: iso(example.expires_at) });
@@ -69,7 +69,7 @@ describe("POST /orders", () => {
   });
 
   it("accepts the contract's example request", async () => {
-    const example = openApi.paths["/orders"].post.requestBody.content["application/json"].example;
+    const example = openApi.paths["/v1/orders"].post.requestBody.content["application/json"].example;
 
     const { response } = await postOrder({ body: example });
 

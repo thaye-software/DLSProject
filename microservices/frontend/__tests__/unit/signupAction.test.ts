@@ -53,7 +53,7 @@ describe("signup", () => {
   it("checks the username without a login before signing up", async () => {
     await signup({}, form(valid));
 
-    expect(gatewayFetch).toHaveBeenCalledWith("/users/username-available", { auth: false, query: { username: "mette_h" } });
+    expect(gatewayFetch).toHaveBeenCalledWith("/v1/users/username-available", { auth: false, query: { username: "mette_h" } });
   });
 
   it("signs up with Supabase and keeps the username for the profile", async () => {

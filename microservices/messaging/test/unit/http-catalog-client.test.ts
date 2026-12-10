@@ -27,7 +27,7 @@ describe("HttpCatalogClient", () => {
       kind: "found",
       product,
     });
-    expect(fetch).toHaveBeenCalledWith(new URL(`http://catalog:3002/products/${PRODUCT_ID}`), expect.anything());
+    expect(fetch).toHaveBeenCalledWith(new URL(`http://catalog:3002/v1/products/${PRODUCT_ID}`), expect.anything());
   });
 
   it("maps 404 to not_found", async () => {

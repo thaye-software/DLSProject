@@ -8,20 +8,20 @@ describe("matchRoute", () => {
   });
 
   it.each([
-    { path: "/users", auth: "required" },
-    { path: "/users/me", auth: "required" },
-    { path: "/users/me/avatar", auth: "required" },
-    { path: "/users/username-available", auth: "none" },
+    { path: "/v1/users", auth: "required" },
+    { path: "/v1/users/me", auth: "required" },
+    { path: "/v1/users/me/avatar", auth: "required" },
+    { path: "/v1/users/username-available", auth: "none" },
     { path: "/webhooks/supabase/email-confirmed", auth: "none" },
   ])("$path -> users with auth $auth", ({ path, auth }) => {
     expect(matchRoute(path)).toMatchObject({ service: "users", auth });
   });
 
   it("ignores the query string", () => {
-    expect(matchRoute("/search?q=x")?.service).toBe("search");
+    expect(matchRoute("/v1/search?q=x")?.service).toBe("search");
   });
 
-  it.each(["/ordersx", "/", "/unknown"])("%s -> null", (path) => {
+  it.each(["/orders", "/v1/ordersx", "/v2/orders", "/", "/unknown"])("%s -> null", (path) => {
     expect(matchRoute(path)).toBeNull();
   });
 
@@ -29,8 +29,8 @@ describe("matchRoute", () => {
     "/internal/reservations",
     "/Internal/reservations",
     "//internal/x",
-    "/orders/..%2Finternal/reservations",
-    "/orders/%E0%A4%A",
+    "/v1/orders/..%2Finternal/reservations",
+    "/v1/orders/%E0%A4%A",
   ])("%s -> null", (path) => {
     expect(matchRoute(path)).toBeNull();
   });

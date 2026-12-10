@@ -10,12 +10,12 @@ function expectProblem(json: unknown, code: string) {
   expect((json as { type: string }).type).toBe(`https://limitedwatches.dk/problems/${code}`);
 }
 
-describe("GET /conversations/{id}/messages", () => {
+describe("GET /v1/conversations/{id}/messages", () => {
   it("answers 200 with a MessagePage that matches the contract", async () => {
     const listMessages = vi.fn(async () => ({ outcome: "ok" as const, page: { items: [message()], nextCursor: null } }));
     const baseUrl = await serve({ listMessages });
 
-    const response = await fetch(`${baseUrl}/conversations/${CONVERSATION_ID}/messages?limit=50`, { headers: gatewayHeaders });
+    const response = await fetch(`${baseUrl}/v1/conversations/${CONVERSATION_ID}/messages?limit=50`, { headers: gatewayHeaders });
     const json = await response.json();
 
     expect(response.status).toBe(200);
@@ -30,7 +30,7 @@ describe("GET /conversations/{id}/messages", () => {
     const baseUrl = await serve({ listMessages });
 
     const response = await fetch(
-      `${baseUrl}/conversations/${CONVERSATION_ID}/messages?before=${encodeURIComponent(encodeCursor(cursor))}`,
+      `${baseUrl}/v1/conversations/${CONVERSATION_ID}/messages?before=${encodeURIComponent(encodeCursor(cursor))}`,
       { headers: gatewayHeaders },
     );
     const json = await response.json();
@@ -45,7 +45,7 @@ describe("GET /conversations/{id}/messages", () => {
     { name: "forbidden", outcome: "forbidden" as const, status: 403, code: "forbidden" },
   ])("answers $status when $name", async ({ outcome, status, code }) => {
     const baseUrl = await serve({ listMessages: async () => ({ outcome }) });
-    const response = await fetch(`${baseUrl}/conversations/${CONVERSATION_ID}/messages`, { headers: gatewayHeaders });
+    const response = await fetch(`${baseUrl}/v1/conversations/${CONVERSATION_ID}/messages`, { headers: gatewayHeaders });
 
     expect(response.status).toBe(status);
     expectProblem(await response.json(), code);
@@ -54,7 +54,7 @@ describe("GET /conversations/{id}/messages", () => {
   it("answers 422 for a bad cursor", async () => {
     const listMessages = vi.fn();
     const baseUrl = await serve({ listMessages });
-    const response = await fetch(`${baseUrl}/conversations/${CONVERSATION_ID}/messages?before=nope`, { headers: gatewayHeaders });
+    const response = await fetch(`${baseUrl}/v1/conversations/${CONVERSATION_ID}/messages?before=nope`, { headers: gatewayHeaders });
 
     expect(response.status).toBe(422);
     expectProblem(await response.json(), "validation_error");
@@ -62,11 +62,11 @@ describe("GET /conversations/{id}/messages", () => {
   });
 });
 
-describe("POST /conversations/{id}/read", () => {
+describe("POST /v1/conversations/{id}/read", () => {
   it("answers 204", async () => {
     const markRead = vi.fn(async () => ({ outcome: "read" as const }));
     const baseUrl = await serve({ markRead });
-    const response = await fetch(`${baseUrl}/conversations/${CONVERSATION_ID}/read`, {
+    const response = await fetch(`${baseUrl}/v1/conversations/${CONVERSATION_ID}/read`, {
       method: "POST",
       headers: gatewayHeaders,
     });
@@ -78,7 +78,7 @@ describe("POST /conversations/{id}/read", () => {
   it("treats X-User-Role admin as an admin viewer", async () => {
     const markRead = vi.fn(async () => ({ outcome: "read" as const }));
     const baseUrl = await serve({ markRead });
-    await fetch(`${baseUrl}/conversations/${CONVERSATION_ID}/read`, {
+    await fetch(`${baseUrl}/v1/conversations/${CONVERSATION_ID}/read`, {
       method: "POST",
       headers: { "x-user-id": USER_ID, "x-user-role": "admin" },
     });

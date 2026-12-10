@@ -30,7 +30,7 @@ export const createOrderRequestSchema = z.strictObject({
   delivery_address: addressSchema,
 });
 
-// Query of GET /orders. Express parses a repeated ?status= into an array and a single one into a string.
+// Query of GET /v1/orders. Express parses a repeated ?status= into an array and a single one into a string.
 const orderStatusSchema = z.enum(ORDER_STATUSES);
 export const listOrdersQuerySchema = z.object({
   status: z
@@ -41,7 +41,7 @@ export const listOrdersQuerySchema = z.object({
   page_size: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-// Body of PATCH /orders/{order_id}/status (UpdateOrderStatusRequest).
+// Body of PATCH /v1/orders/{order_id}/status (UpdateOrderStatusRequest).
 export const updateOrderStatusRequestSchema = z.strictObject({ status: z.enum(ADMIN_TARGET_STATUSES) });
 
 export function toAddress(json: z.infer<typeof addressSchema>): Address {

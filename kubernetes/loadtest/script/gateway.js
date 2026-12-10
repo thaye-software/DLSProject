@@ -30,7 +30,7 @@ function queryString(query) {
 // One request to a service.
 //   user      who is signed in, or null for a public request
 //   service   a key of config.urls
-//   route     the path with placeholders, such as /products/:id. It names the request in the results,
+//   route     the path with placeholders, such as /v1/products/:id. It names the request in the results,
 //             so all products count as one endpoint.
 //   path      the real path
 //   expected  the statuses that are a normal answer (default 200). Any other status counts as an error.

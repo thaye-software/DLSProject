@@ -14,7 +14,7 @@ import { logger } from "../../logger.js";
 
 // Kept equal to docs/contracts/search.graphql by test/unit/graphql-route.test.ts.
 export const SEARCH_SDL = `"""
-Public, via API Gateway: POST /search/graphql. Served from Search's MongoDB read model (cached in Redis), which is
+Public, via API Gateway: POST /v1/search/graphql. Served from Search's MongoDB read model (cached in Redis), which is
 eventually consistent with Catalog. Hidden products are never returned.
 """
 type Query {

@@ -1,6 +1,8 @@
 # Gateway
 
-Public HTTP entry point, and the one place that handles request auth. It routes requests to Search, Users, Editorial, Messaging, Catalog, Auctions, Orders, Payment and Notif/Email. The frontend signs up and logs in directly with Supabase Auth. For each protected request the gateway verifies the Supabase JWT, then asks Users (`GET /internal/users/{id}`, cached 30 s) for the role and whether the account is deleted or has no profile yet. A deleted account gets `401 account_deleted`. A user without a profile may only call `POST /users`; other routes with a required login answer `403 profile_required`. If Users can't be reached and nothing is cached, the answer is `503 users_unavailable`. The rules are in `../docs/contracts/README.md` §5.
+Public HTTP entry point, and the one place that handles request auth. It routes requests to Search, Users, Editorial, Messaging, Catalog, Auctions, Orders, Payment and Notif/Email. The frontend signs up and logs in directly with Supabase Auth. For each protected request the gateway verifies the Supabase JWT, then asks Users (`GET /v1/internal/users/{id}`, cached 30 s) for the role and whether the account is deleted or has no profile yet. A deleted account gets `401 account_deleted`. A user without a profile may only call `POST /v1/users`; other routes with a required login answer `403 profile_required`. If Users can't be reached and nothing is cached, the answer is `503 users_unavailable`. The rules are in `../docs/contracts/README.md` §5.
+
+Every route is under `/v1` (`/v1/orders`, `/v1/users/me`, ...) and is forwarded with its path unchanged. An unversioned path such as `/orders` gets `404`. Only `/health` and the webhooks (`/webhooks/stripe`, `/webhooks/supabase/email-confirmed`) have no version.
 
 Design: `../../docs/superpowers/specs/2026-11-09-api-gateway-frontend-design.md`. Open questions: `../../DECISIONS.md`.
 

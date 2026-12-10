@@ -18,7 +18,7 @@ async function postConversations({
   const openConversation = vi.fn(async () => result);
   const baseUrl = await serve({ openConversation });
   const definedHeaders = Object.fromEntries(Object.entries(headers).filter(([, value]) => value !== undefined)) as Record<string, string>;
-  const response = await fetch(`${baseUrl}/conversations`, {
+  const response = await fetch(`${baseUrl}/v1/conversations`, {
     method: "POST",
     headers: { "content-type": "application/json", ...definedHeaders },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -33,14 +33,14 @@ function expectProblem(json: unknown, code: string) {
   expect((json as { type: string }).type).toBe(`https://limitedwatches.dk/problems/${code}`);
 }
 
-describe("POST /conversations", () => {
+describe("POST /v1/conversations", () => {
   it("answers 201 with a Conversation that matches the contract", async () => {
     const { response, json } = await postConversations();
 
     expect(response.status).toBe(201);
     const validate = contractSchema("Conversation");
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
-    const example = openApi.paths["/conversations"].post.responses["201"].content["application/json"].example;
+    const example = openApi.paths["/v1/conversations"].post.responses["201"].content["application/json"].example;
     expect(json).toEqual(example);
   });
 
@@ -92,23 +92,23 @@ describe("POST /conversations", () => {
   });
 });
 
-describe("GET /conversations", () => {
+describe("GET /v1/conversations", () => {
   it("answers 200 with ConversationList matching the contract", async () => {
     const withMessage = conversation({ lastMessage: message(), updatedAt: message().createdAt, shopUnreadCount: 0 });
     const baseUrl = await serve({ listConversations: async () => [withMessage] });
 
-    const response = await fetch(`${baseUrl}/conversations`, { headers: gatewayHeaders });
+    const response = await fetch(`${baseUrl}/v1/conversations`, { headers: gatewayHeaders });
     const json = await response.json();
 
     expect(response.status).toBe(200);
     expect(contractSchema("ConversationList")(json), JSON.stringify(contractSchema("ConversationList").errors)).toBe(true);
     expect(json).toEqual({ items: [conversationJson(withMessage, customer)] });
-    const example = openApi.paths["/conversations"].get.responses["200"].content["application/json"].example;
+    const example = openApi.paths["/v1/conversations"].get.responses["200"].content["application/json"].example;
     expect(json).toEqual(example);
   });
 
   it("answers 401 without X-User-Id", async () => {
-    const response = await fetch(`${await serve()}/conversations`);
+    const response = await fetch(`${await serve()}/v1/conversations`);
 
     expect(response.status).toBe(401);
     expectProblem(await response.json(), "unauthorized");
@@ -134,11 +134,11 @@ describe("GET /health", () => {
   });
 });
 
-describe("POST /conversations/{id}/messages", () => {
+describe("POST /v1/conversations/{id}/messages", () => {
   it("answers 201 with a ChatMessage that matches the contract", async () => {
     const sendMessage = vi.fn(async () => ({ outcome: "sent" as const, message: message() }));
     const baseUrl = await serve({ sendMessage });
-    const response = await fetch(`${baseUrl}/conversations/${message().conversationId}/messages`, {
+    const response = await fetch(`${baseUrl}/v1/conversations/${message().conversationId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", ...gatewayHeaders, "idempotency-key": IDEMPOTENCY_KEY },
       body: JSON.stringify({ content: "Is this watch still available?" }),
@@ -154,7 +154,7 @@ describe("POST /conversations/{id}/messages", () => {
   it("answers 201 for a replayed Idempotency-Key", async () => {
     const sendMessage = vi.fn(async () => ({ outcome: "replayed" as const, message: message() }));
     const baseUrl = await serve({ sendMessage });
-    const response = await fetch(`${baseUrl}/conversations/${message().conversationId}/messages`, {
+    const response = await fetch(`${baseUrl}/v1/conversations/${message().conversationId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", ...gatewayHeaders, "idempotency-key": IDEMPOTENCY_KEY },
       body: JSON.stringify({ content: "Is this watch still available?" }),
@@ -171,7 +171,7 @@ describe("POST /conversations/{id}/messages", () => {
     const sendMessage = vi.fn();
     const baseUrl = await serve({ sendMessage });
     const definedHeaders = Object.fromEntries(Object.entries(headers).filter(([, value]) => value !== undefined)) as Record<string, string>;
-    const response = await fetch(`${baseUrl}/conversations/${message().conversationId}/messages`, {
+    const response = await fetch(`${baseUrl}/v1/conversations/${message().conversationId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", ...definedHeaders },
       body: JSON.stringify({ content: "Hi" }),
@@ -189,7 +189,7 @@ describe("POST /conversations/{id}/messages", () => {
   ])("$name → 422", async ({ body }) => {
     const sendMessage = vi.fn();
     const baseUrl = await serve({ sendMessage });
-    const response = await fetch(`${baseUrl}/conversations/${message().conversationId}/messages`, {
+    const response = await fetch(`${baseUrl}/v1/conversations/${message().conversationId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", ...gatewayHeaders, "idempotency-key": IDEMPOTENCY_KEY },
       body: JSON.stringify(body),

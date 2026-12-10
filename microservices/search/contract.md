@@ -48,7 +48,7 @@ Nothing.
 
 ### HTTP
 
-GraphQL, see `docs/contracts/search.graphql`: public `POST /search/graphql`, query `search(q, brand, availability, minPrice, maxPrice, page, pageSize)` (prices in øre), returning `SearchResults` of `ProductListing`. Redis caches results by the validated search arguments, invalidated on any `catalog.events` message (TTL as a safety net).
+GraphQL, see `docs/contracts/search.graphql`: public `POST /v1/search/graphql`, query `search(q, brand, availability, minPrice, maxPrice, page, pageSize)` (prices in øre), returning `SearchResults` of `ProductListing`. Redis caches results by the validated search arguments, invalidated on any `catalog.events` message (TTL as a safety net).
 
 ## Data model (MongoDB + Redis)
 

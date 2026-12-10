@@ -53,7 +53,7 @@ describe("HttpOrdersClient.getPaymentDetails", () => {
 
     expect(requests).toHaveLength(1);
     expect(requests[0]!.method).toBe("GET");
-    expect(requests[0]!.url).toBe(`/internal/orders/${ORDER_ID}/payment-details`);
+    expect(requests[0]!.url).toBe(`/v1/internal/orders/${ORDER_ID}/payment-details`);
   });
 
   it("builds the same path when ORDERS_URL ends with a slash", async () => {
@@ -61,7 +61,7 @@ describe("HttpOrdersClient.getPaymentDetails", () => {
 
     await client.getPaymentDetails(ORDER_ID);
 
-    expect(requests[0]!.url).toBe(`/internal/orders/${ORDER_ID}/payment-details`);
+    expect(requests[0]!.url).toBe(`/v1/internal/orders/${ORDER_ID}/payment-details`);
   });
 
   it("sends a service JWT from payment to orders that expires within 60 seconds", async () => {

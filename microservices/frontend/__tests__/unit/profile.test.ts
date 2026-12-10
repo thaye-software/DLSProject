@@ -22,7 +22,7 @@ function signedIn(metadata: Record<string, unknown> | null) {
 
 function gateway(answers: { me: unknown; create?: unknown }) {
   (gatewayFetch as jest.Mock).mockImplementation(async (path: string, init?: { method?: string }) => {
-    const answer = path === "/users/me" ? answers.me : init?.method === "POST" && path === "/users" ? answers.create : undefined;
+    const answer = path === "/v1/users/me" ? answers.me : init?.method === "POST" && path === "/v1/users" ? answers.create : undefined;
     if (answer instanceof Error) throw answer;
     return answer;
   });
@@ -75,7 +75,7 @@ describe("ensureProfile", () => {
     gateway({ me, create });
 
     expect(await ensureProfile()).toEqual(expected);
-    const posted = (gatewayFetch as jest.Mock).mock.calls.some(([path, init]) => path === "/users" && init?.method === "POST");
+    const posted = (gatewayFetch as jest.Mock).mock.calls.some(([path, init]) => path === "/v1/users" && init?.method === "POST");
     expect(posted).toBe(posts);
   });
 
@@ -85,7 +85,7 @@ describe("ensureProfile", () => {
 
     await ensureProfile();
 
-    expect(gatewayFetch).toHaveBeenCalledWith("/users", { method: "POST", body: { username: "mette" } });
+    expect(gatewayFetch).toHaveBeenCalledWith("/v1/users", { method: "POST", body: { username: "mette" } });
   });
 
   it.each([
@@ -119,7 +119,7 @@ describe("createProfile", () => {
     gateway({ me: undefined, create: profile });
 
     expect(await createProfile("mette")).toEqual({ ok: true });
-    expect(gatewayFetch).toHaveBeenCalledWith("/users", { method: "POST", body: { username: "mette" } });
+    expect(gatewayFetch).toHaveBeenCalledWith("/v1/users", { method: "POST", body: { username: "mette" } });
   });
 
   it("reports a taken username", async () => {

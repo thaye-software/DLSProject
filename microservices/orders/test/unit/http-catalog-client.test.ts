@@ -10,7 +10,7 @@ const ORDER_ID = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
 const JWT_SECRET = "orders-and-catalog-share-this-32-char-secret";
 const EXPIRES_AT = new Date("2026-10-14T10:30:00Z");
 
-const reservationExample = openApi.paths["/internal/reservations"].post.responses["201"].content["application/json"].example;
+const reservationExample = openApi.paths["/v1/internal/reservations"].post.responses["201"].content["application/json"].example;
 
 type Recorded = { method: string; url: string; headers: Record<string, string | string[] | undefined>; body: string };
 
@@ -64,7 +64,7 @@ describe("HttpCatalogClient.reserve", () => {
 
     const [request] = requests;
     expect(request?.method).toBe("POST");
-    expect(request?.url).toBe("/internal/reservations");
+    expect(request?.url).toBe("/v1/internal/reservations");
     expect(request?.headers["idempotency-key"]).toBe(ORDER_ID);
     const validate = contractSchema("ReservationRequest");
     const body = JSON.parse(request!.body);
@@ -83,7 +83,7 @@ describe("HttpCatalogClient.reserve", () => {
   });
 
   it("reports Catalog's unavailable products on 409", async () => {
-    const problem = openApi.paths["/internal/reservations"].post.responses["409"].content["application/problem+json"].example;
+    const problem = openApi.paths["/v1/internal/reservations"].post.responses["409"].content["application/problem+json"].example;
     const client = await catalogStub(409, problem);
 
     await expect(reserve(client)).resolves.toEqual({ kind: "unavailable", productIds: [PRODUCT_ID] });
@@ -116,7 +116,7 @@ describe("HttpCatalogClient.release", () => {
     await client.release(ORDER_ID);
 
     expect(requests[0]?.method).toBe("DELETE");
-    expect(requests[0]?.url).toBe(`/internal/reservations/${ORDER_ID}`);
+    expect(requests[0]?.url).toBe(`/v1/internal/reservations/${ORDER_ID}`);
   });
 
   it("throws when Catalog does not confirm the release", async () => {

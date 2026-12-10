@@ -140,7 +140,7 @@ Back to fake providers with `kubectl apply -k kubernetes`. Run the verify script
 
 ## Try a sign-in
 
-Sign up at http://localhost:30100/signup and confirm the email. On the first login the frontend creates your profile in Users through the gateway (`POST /users`). Until then every protected route answers 403 `profile_required`. Check that the profile exists:
+Sign up at http://localhost:30100/signup and confirm the email. On the first login the frontend creates your profile in Users through the gateway (`POST /v1/users`). Until then every protected route answers 403 `profile_required`. Check that the profile exists:
 
 ```powershell
 kubectl exec deploy/users-db -- psql -U users -d users -c "select username, email, role from users;"

@@ -26,7 +26,7 @@ export async function newIdentity(): Promise<Identity> {
 export async function signUp(): Promise<Customer> {
   const identity = await newIdentity();
   const api = signedInAs(identity);
-  const created = await api.call("POST", "/users", { body: { username: identity.username } });
+  const created = await api.call("POST", "/v1/users", { body: { username: identity.username } });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   return { ...identity, api };
 }

@@ -5,7 +5,7 @@ export type NewUser = { id: string; username: string; email: string };
 
 export type CreateUserResult =
   | { kind: "created"; user: User }
-  // The same id was created before (a repeated POST /users).
+  // The same id was created before (a repeated POST /v1/users).
   | { kind: "exists"; user: User }
   | { kind: "account_deleted" }
   | { kind: "username_taken" }

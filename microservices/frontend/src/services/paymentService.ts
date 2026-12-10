@@ -12,4 +12,4 @@ export type PaymentSession = {
 };
 
 export const createPayment = (orderId: string) =>
-  gatewayFetch<PaymentSession>("/payments", { method: "POST", body: { order_id: orderId } });
+  gatewayFetch<PaymentSession>("/v1/payments", { method: "POST", body: { order_id: orderId } });

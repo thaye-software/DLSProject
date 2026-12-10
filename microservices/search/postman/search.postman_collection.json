@@ -64,11 +64,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -101,11 +102,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -138,11 +140,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -175,11 +178,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -212,11 +216,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -249,11 +254,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -286,11 +292,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -322,11 +329,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -358,11 +366,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]
@@ -394,11 +403,12 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/search/graphql",
+          "raw": "{{baseUrl}}/v1/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "v1",
             "search",
             "graphql"
           ]

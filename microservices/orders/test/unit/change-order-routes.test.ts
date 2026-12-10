@@ -29,8 +29,8 @@ function expectProblem(json: unknown, status: number, code: string, response: Re
   expect((json as { type: string }).type).toBe(`https://limitedwatches.dk/problems/${code}`);
 }
 
-describe("POST /orders/{order_id}/cancel", () => {
-  const cancel = (options: Parameters<typeof call>[2]) => call("POST", `/orders/${ORDER_ID}/cancel`, options);
+describe("POST /v1/orders/{order_id}/cancel", () => {
+  const cancel = (options: Parameters<typeof call>[2]) => call("POST", `/v1/orders/${ORDER_ID}/cancel`, options);
 
   it("answers 200 with the cancelled order, matching the contract", async () => {
     const cancelOrder = vi.fn(async () => ({ kind: "done" as const, order: reservedOrder({ status: "CANCELLED" }) }));
@@ -66,7 +66,7 @@ describe("POST /orders/{order_id}/cancel", () => {
   it("answers 404 for an id that is not a UUID, without calling the use case", async () => {
     const cancelOrder = vi.fn();
 
-    const { response } = await call("POST", "/orders/abc/cancel", { headers: customer, dependencies: { cancelOrder } });
+    const { response } = await call("POST", "/v1/orders/abc/cancel", { headers: customer, dependencies: { cancelOrder } });
 
     expect(response.status).toBe(404);
     expect(cancelOrder).not.toHaveBeenCalled();
@@ -79,11 +79,11 @@ describe("POST /orders/{order_id}/cancel", () => {
   });
 });
 
-describe("PATCH /orders/{order_id}/status", () => {
-  const patch = (options: Parameters<typeof call>[2]) => call("PATCH", `/orders/${ORDER_ID}/status`, options);
+describe("PATCH /v1/orders/{order_id}/status", () => {
+  const patch = (options: Parameters<typeof call>[2]) => call("PATCH", `/v1/orders/${ORDER_ID}/status`, options);
 
   it("answers 200 with the updated order for the contract's example request", async () => {
-    const example = openApi.paths["/orders/{order_id}/status"].patch.requestBody.content["application/json"].example;
+    const example = openApi.paths["/v1/orders/{order_id}/status"].patch.requestBody.content["application/json"].example;
     const changeOrderStatus = vi.fn(async () => ({ kind: "done" as const, order: reservedOrder({ status: "SHIPPED" }) }));
 
     const { response, json } = await patch({ headers: admin, body: example, dependencies: { changeOrderStatus } });

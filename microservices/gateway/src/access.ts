@@ -23,5 +23,5 @@ export async function decideAccess(request: AccessRequest, users: UserDirectory)
 }
 
 function isCreateProfile({ method, path }: AccessRequest): boolean {
-  return method.toUpperCase() === "POST" && ["/users", "/users/"].includes(path.toLowerCase());
+  return method.toUpperCase() === "POST" && ["/v1/users", "/v1/users/"].includes(path.toLowerCase());
 }

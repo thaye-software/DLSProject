@@ -36,28 +36,28 @@ beforeEach(() => {
 
 describe("gatewayFetch", () => {
   it("sends bearer token and JSON body", async () => {
-    await gatewayFetch("/orders", { method: "POST", body: { a: 1 } });
+    await gatewayFetch("/v1/orders", { method: "POST", body: { a: 1 } });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://gw/orders");
+    expect(url).toBe("http://gw/v1/orders");
     expect(init.headers.authorization).toBe("Bearer tok");
     expect(init.headers["content-type"]).toBe("application/json");
     expect(init.body).toBe('{"a":1}');
   });
 
   it("builds query, skipping undefined", async () => {
-    await gatewayFetch("/search", { query: { q: "rolex sub", page: 2, brand: undefined } });
-    expect(fetchMock.mock.calls[0][0]).toBe("http://gw/search?q=rolex+sub&page=2");
+    await gatewayFetch("/v1/search", { query: { q: "rolex sub", page: 2, brand: undefined } });
+    expect(fetchMock.mock.calls[0][0]).toBe("http://gw/v1/search?q=rolex+sub&page=2");
   });
 
   it("auth=false sends no Authorization", async () => {
-    await gatewayFetch("/search", { auth: false });
+    await gatewayFetch("/v1/search", { auth: false });
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBeUndefined();
   });
 
   it("parses problem+json", async () => {
     const problem = { type: "about:blank", title: "Conflict", status: 409, detail: "x" };
     fetchMock.mockResolvedValue(json(409, problem));
-    await expect(gatewayFetch("/orders")).rejects.toMatchObject({
+    await expect(gatewayFetch("/v1/orders")).rejects.toMatchObject({
       status: 409,
       problem: { title: "Conflict" },
     });
@@ -65,14 +65,14 @@ describe("gatewayFetch", () => {
 
   it("network failure becomes 502", async () => {
     fetchMock.mockRejectedValue(new Error("down"));
-    const err = (await gatewayFetch("/orders").catch((e) => e)) as GatewayError;
+    const err = (await gatewayFetch("/v1/orders").catch((e) => e)) as GatewayError;
     expect(err).toBeInstanceOf(GatewayError);
     expect(err.status).toBe(502);
   });
 
   it("no session with auth=true is 401 and does not call fetch", async () => {
     mockSession(null);
-    await expect(gatewayFetch("/orders")).rejects.toMatchObject({ status: 401 });
+    await expect(gatewayFetch("/v1/orders")).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -22,10 +22,10 @@ const address = {
   country_code: "DK",
 };
 
-test("createOrder posts to /orders with offer_token null and the passed Idempotency-Key", async () => {
+test("createOrder posts to /v1/orders with offer_token null and the passed Idempotency-Key", async () => {
   await createOrder({ items: [{ product_id: "p1", quantity: 1 }], billing_address: address, delivery_address: address }, KEY);
   const [path, init] = fetchMock.mock.calls[0];
-  expect(path).toBe("/orders");
+  expect(path).toBe("/v1/orders");
   expect(init.method).toBe("POST");
   expect(init.body).toMatchObject({ offer_token: null, items: [{ product_id: "p1", quantity: 1 }] });
   expect(init.headers["idempotency-key"]).toBe(KEY);
@@ -36,24 +36,24 @@ test("createOrder forces offer_token null even if a caller smuggles one in", asy
   expect(fetchMock.mock.calls[0][1].body.offer_token).toBeNull();
 });
 
-test("createPayment posts { order_id } to /payments", async () => {
+test("createPayment posts { order_id } to /v1/payments", async () => {
   await createPayment("o1");
-  expect(fetchMock).toHaveBeenCalledWith("/payments", { method: "POST", body: { order_id: "o1" } });
+  expect(fetchMock).toHaveBeenCalledWith("/v1/payments", { method: "POST", body: { order_id: "o1" } });
 });
 
-test("updateOrderStatus uses PATCH /orders/o1/status", async () => {
+test("updateOrderStatus uses PATCH /v1/orders/o1/status", async () => {
   await updateOrderStatus("o1", { status: "SHIPPED" });
-  expect(fetchMock).toHaveBeenCalledWith("/orders/o1/status", { method: "PATCH", body: { status: "SHIPPED" } });
+  expect(fetchMock).toHaveBeenCalledWith("/v1/orders/o1/status", { method: "PATCH", body: { status: "SHIPPED" } });
 });
 
-test("cancelOrder uses POST /orders/o1/cancel", async () => {
+test("cancelOrder uses POST /v1/orders/o1/cancel", async () => {
   await cancelOrder("o1");
-  expect(fetchMock).toHaveBeenCalledWith("/orders/o1/cancel", { method: "POST" });
+  expect(fetchMock).toHaveBeenCalledWith("/v1/orders/o1/cancel", { method: "POST" });
 });
 
 test("getOrder and listOrders", async () => {
   await getOrder("o1");
-  expect(fetchMock).toHaveBeenCalledWith("/orders/o1");
+  expect(fetchMock).toHaveBeenCalledWith("/v1/orders/o1");
   await listOrders(2);
-  expect(fetchMock).toHaveBeenCalledWith("/orders", { query: { page: 2 } });
+  expect(fetchMock).toHaveBeenCalledWith("/v1/orders", { query: { page: 2 } });
 });

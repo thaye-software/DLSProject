@@ -13,7 +13,7 @@ const contactMessageSchema = z.strictObject({
 export function contactController(sendContactMessage: (contactMessage: ContactMessage) => Promise<void>): Router {
   const router = express.Router();
 
-  router.post("/contact", express.json(), async (request, response) => {
+  router.post("/v1/contact", express.json(), async (request, response) => {
     logger.debug({ input: request.body }, "Request input");
     const contactMessage = contactMessageSchema.safeParse(request.body);
     if (!contactMessage.success) {

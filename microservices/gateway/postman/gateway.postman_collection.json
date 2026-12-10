@@ -53,7 +53,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/internal/orders/x/payment-details"
+            "url": "{{baseUrl}}/v1/internal/orders/x/payment-details"
           },
           "event": [
             {
@@ -73,7 +73,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders/%2e%2e/internal/x"
+            "url": "{{baseUrl}}/v1/orders/%2e%2e/internal/x"
           },
           "event": [
             {
@@ -93,7 +93,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders"
+            "url": "{{baseUrl}}/v1/orders"
           },
           "event": [
             {
@@ -113,7 +113,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders",
+            "url": "{{baseUrl}}/v1/orders",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -156,7 +156,7 @@
                 "value": "evil@example.com"
               }
             ],
-            "url": "{{baseUrl}}/conversations"
+            "url": "{{baseUrl}}/v1/conversations"
           },
           "event": [
             {
@@ -176,7 +176,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/products/{{productId}}"
+            "url": "{{baseUrl}}/v1/products/{{productId}}"
           },
           "event": [
             {
@@ -196,7 +196,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/products/{{productId}}",
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -226,7 +226,7 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": "{{baseUrl}}/search/graphql",
+            "url": "{{baseUrl}}/v1/search/graphql",
             "body": {
               "mode": "graphql",
               "graphql": {
@@ -258,7 +258,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/contact",
+            "url": "{{baseUrl}}/v1/contact",
             "body": {
               "mode": "raw",
               "raw": "{}"
@@ -339,7 +339,7 @@
           "name": "CORS preflight from frontend origin",
           "request": {
             "method": "OPTIONS",
-            "url": "{{baseUrl}}/orders",
+            "url": "{{baseUrl}}/v1/orders",
             "header": [
               {
                 "key": "Origin",
@@ -481,7 +481,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders"
+            "url": "{{baseUrl}}/v1/orders"
           },
           "event": [
             {
@@ -509,7 +509,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/orders",
+            "url": "{{baseUrl}}/v1/orders",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"offer_token\": null,\n  \"billing_address\": {\n    \"first_name\": \"Mette\",\n    \"middle_name\": null,\n    \"last_name\": \"Jensen\",\n    \"address_line_1\": \"Nørregade 12\",\n    \"address_line_2\": null,\n    \"city\": \"København K\",\n    \"zip_code\": \"1165\",\n    \"state_province\": null,\n    \"country_code\": \"DK\"\n  },\n  \"delivery_address\": {\n    \"first_name\": \"Mette\",\n    \"middle_name\": null,\n    \"last_name\": \"Jensen\",\n    \"address_line_1\": \"Nørregade 12\",\n    \"address_line_2\": null,\n    \"city\": \"København K\",\n    \"zip_code\": \"1165\",\n    \"state_province\": null,\n    \"country_code\": \"DK\"\n  }\n}"
@@ -543,7 +543,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}"
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}"
           },
           "event": [
             {
@@ -572,7 +572,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/status",
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}/status",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"PROCESSING\"\n}"
@@ -595,7 +595,7 @@
           "request": {
             "method": "POST",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}/cancel"
           },
           "event": [
             {
@@ -615,7 +615,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/conversations"
+            "url": "{{baseUrl}}/v1/conversations"
           },
           "event": [
             {
@@ -650,7 +650,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders"
+            "url": "{{baseUrl}}/v1/orders"
           },
           "event": [
             {
@@ -669,7 +669,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/conversations"
+            "url": "{{baseUrl}}/v1/conversations"
           },
           "event": [
             {

@@ -6,7 +6,7 @@ The exact contracts between the Limited Watches microservices.
 |---|---|---|
 | [`asyncapi.yaml`](asyncapi.yaml) | AsyncAPI 3.0 | Every RabbitMQ message: exchange, routing key, envelope, payload schema, example, producer and consumer queues |
 | [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 | Every synchronous HTTP call that crosses a service boundary: checkout endpoints, internal service-to-service calls, inbound webhooks. All except search |
-| [`search.graphql`](search.graphql) | GraphQL SDL | Search's public `search` query, served at `POST /search/graphql` |
+| [`search.graphql`](search.graphql) | GraphQL SDL | Search's public `search` query, served at `POST /v1/search/graphql` |
 
 Both files validate against the official AsyncAPI 3.0 / OpenAPI 3.1 JSON Schemas, and every example in them validates against its own schema.
 To browse them: paste `asyncapi.yaml` into [AsyncAPI Studio](https://studio.asyncapi.com) and `openapi.yaml` into [Swagger Editor](https://editor.swagger.io), or use the AsyncAPI / OpenAPI extensions for VS Code.
@@ -126,57 +126,59 @@ Every message body is a CloudEvent. The AMQP content type is `application/cloude
 
 The full payload schema and an example of each event are in `asyncapi.yaml` under `components/schemas/<Event>Data` and `components/messages`.
 
-Notif only sends the emails the monolith sends today: the order confirmation (from `order_confirmed`) and the contact form (`POST /contact`). More customer emails, e.g. on `payment_failed` or `order_expired`, can be added later by binding more routing keys to `notif.order.events` / `notif.payment.events`; the producers don't change.
+Notif only sends the emails the monolith sends today: the order confirmation (from `order_confirmed`) and the contact form (`POST /v1/contact`). More customer emails, e.g. on `payment_failed` or `order_expired`, can be added later by binding more routing keys to `notif.order.events` / `notif.payment.events`; the producers don't change.
 
 ---
 
 ## 5. Synchronous contracts
 
+Every HTTP path starts with the API version, `/v1/...`. That covers public routes and internal service-to-service routes. The gateway forwards the path unchanged, so a service serves the same versioned path the frontend calls. `/health` and the inbound webhooks (`POST /webhooks/stripe`, `POST /webhooks/supabase/email-confirmed`) have no version, so the URLs registered with Stripe and Supabase stay the same. A breaking change gets a new prefix (`/v2/...`), served next to the old one until its callers have moved.
+
 | Call | Endpoint | Served by | Exposure |
 |---|---|---|---|
-| Create order | `POST /orders` (`Idempotency-Key`) | Orders | Public, via gateway, user JWT |
-| Get order | `GET /orders/{order_id}` | Orders | Public, via gateway, user JWT |
-| List orders | `GET /orders` | Orders | Public, via gateway, user JWT (own orders; admin: all) |
-| Cancel order | `POST /orders/{order_id}/cancel` | Orders | Public, via gateway, user JWT (owner, only while RESERVED) |
-| Change order status | `PATCH /orders/{order_id}/status` | Orders | Public, via gateway, user JWT (admin) |
-| Reserve stock | `POST /internal/reservations` (`Idempotency-Key` = order id) | Catalog | Internal, service JWT |
-| Roll back a reservation | `DELETE /internal/reservations/{order_id}` | Catalog | Internal, service JWT |
-| Start payment | `POST /payments` | Payment | Public, via gateway, user JWT |
-| Amount due | `GET /internal/orders/{order_id}/payment-details` | Orders | Internal, service JWT |
+| Create order | `POST /v1/orders` (`Idempotency-Key`) | Orders | Public, via gateway, user JWT |
+| Get order | `GET /v1/orders/{order_id}` | Orders | Public, via gateway, user JWT |
+| List orders | `GET /v1/orders` | Orders | Public, via gateway, user JWT (own orders; admin: all) |
+| Cancel order | `POST /v1/orders/{order_id}/cancel` | Orders | Public, via gateway, user JWT (owner, only while RESERVED) |
+| Change order status | `PATCH /v1/orders/{order_id}/status` | Orders | Public, via gateway, user JWT (admin) |
+| Reserve stock | `POST /v1/internal/reservations` (`Idempotency-Key` = order id) | Catalog | Internal, service JWT |
+| Roll back a reservation | `DELETE /v1/internal/reservations/{order_id}` | Catalog | Internal, service JWT |
+| Start payment | `POST /v1/payments` | Payment | Public, via gateway, user JWT |
+| Amount due | `GET /v1/internal/orders/{order_id}/payment-details` | Orders | Internal, service JWT |
 | Stripe webhook | `POST /webhooks/stripe` (`Stripe-Signature`) | Payment | Public, signature-verified |
 | Email confirmed | `POST /webhooks/supabase/email-confirmed` (`x-supabasewebhook-secret`) | Users | Public, shared secret |
-| Create profile | `POST /users` | Users | Public, via gateway, user JWT. Called right after Supabase `signUp`; id and email come from the gateway headers. Repeating it returns the existing user |
-| Username free? | `GET /users/username-available?username=` | Users | Public, via gateway, no login (checked before `signUp`) |
-| Own profile | `GET /users/me`, `PATCH /users/me` | Users | Public, via gateway, user JWT. Email and password are changed through Supabase Auth directly |
-| Billing address | `PUT /users/me/address`, `DELETE /users/me/address` | Users | Public, via gateway, user JWT |
-| Avatar | `PUT /users/me/avatar` (raw JPEG/PNG, at most 5 MB) | Users | Public, via gateway, user JWT. Users uploads it to Supabase Storage |
-| Delete account | `DELETE /users/me` | Users | Public, via gateway, user JWT. Publishes `user_deleted` |
-| Role lookup | `GET /internal/users/{user_id}` | Users | Internal, called by the gateway before every protected request, service JWT (`iss` gateway) |
-| Product summary | `GET /products/{product_id}` | Catalog | Public, and internal for Messaging, Editorial and Auctions |
-| Contact form | `POST /contact` | Notif | Public, via gateway, no login (as in the monolith) |
-| Search products | `POST /search/graphql` (GraphQL, schema in [`search.graphql`](search.graphql)) | Search | Public, via gateway, no login |
-| Open conversation | `POST /conversations` | Messaging | Public, via gateway, user JWT (customer) |
-| List conversations | `GET /conversations` | Messaging | Public, via gateway, user JWT (own; admin: all) |
-| Message history | `GET /conversations/{id}/messages` | Messaging | Public, via gateway, user JWT (participant or admin) |
-| Send message | `POST /conversations/{id}/messages` (`Idempotency-Key`) | Messaging | Public, via gateway, user JWT (participant or admin). Broadcasts on Supabase Realtime. A repeat of the key returns the first message |
-| Mark read | `POST /conversations/{id}/read` | Messaging | Public, via gateway, user JWT (participant or admin) |
+| Create profile | `POST /v1/users` | Users | Public, via gateway, user JWT. Called right after Supabase `signUp`; id and email come from the gateway headers. Repeating it returns the existing user |
+| Username free? | `GET /v1/users/username-available?username=` | Users | Public, via gateway, no login (checked before `signUp`) |
+| Own profile | `GET /v1/users/me`, `PATCH /v1/users/me` | Users | Public, via gateway, user JWT. Email and password are changed through Supabase Auth directly |
+| Billing address | `PUT /v1/users/me/address`, `DELETE /v1/users/me/address` | Users | Public, via gateway, user JWT |
+| Avatar | `PUT /v1/users/me/avatar` (raw JPEG/PNG, at most 5 MB) | Users | Public, via gateway, user JWT. Users uploads it to Supabase Storage |
+| Delete account | `DELETE /v1/users/me` | Users | Public, via gateway, user JWT. Publishes `user_deleted` |
+| Role lookup | `GET /v1/internal/users/{user_id}` | Users | Internal, called by the gateway before every protected request, service JWT (`iss` gateway) |
+| Product summary | `GET /v1/products/{product_id}` | Catalog | Public, and internal for Messaging, Editorial and Auctions |
+| Contact form | `POST /v1/contact` | Notif | Public, via gateway, no login (as in the monolith) |
+| Search products | `POST /v1/search/graphql` (GraphQL, schema in [`search.graphql`](search.graphql)) | Search | Public, via gateway, no login |
+| Open conversation | `POST /v1/conversations` | Messaging | Public, via gateway, user JWT (customer) |
+| List conversations | `GET /v1/conversations` | Messaging | Public, via gateway, user JWT (own; admin: all) |
+| Message history | `GET /v1/conversations/{id}/messages` | Messaging | Public, via gateway, user JWT (participant or admin) |
+| Send message | `POST /v1/conversations/{id}/messages` (`Idempotency-Key`) | Messaging | Public, via gateway, user JWT (participant or admin). Broadcasts on Supabase Realtime. A repeat of the key returns the first message |
+| Mark read | `POST /v1/conversations/{id}/read` | Messaging | Public, via gateway, user JWT (participant or admin) |
 
 How identity and auth work across the gateway:
 
 - **Gateway → services:** the gateway forwards `X-User-Id`, `X-User-Role` (`admin` or `customer`, the monolith's `users.role`), `X-User-Email` and `traceparent`. Services accept these headers only from the gateway.
 
-- **All request auth is in the gateway:** Supabase issues the user JWTs (signup, login and refresh go from the frontend straight to Supabase Auth). The gateway drops any `X-User-*` header the client sent. On routes with a required login, and on routes with an optional login when a token is sent, it then checks the request. Public routes (`GET /users/username-available`, `POST /contact` and the webhooks) skip the check.
+- **All request auth is in the gateway:** Supabase issues the user JWTs (signup, login and refresh go from the frontend straight to Supabase Auth). The gateway drops any `X-User-*` header the client sent. On routes with a required login, and on routes with an optional login when a token is sent, it then checks the request. Public routes (`GET /v1/users/username-available`, `POST /v1/contact` and the webhooks) skip the check.
 
 - **What the gateway checks:**
   - **The token:** the gateway verifies the Supabase access token with the project's signing keys (its JWKS, cached; or the legacy HS256 secret). It checks `iss` (`<SUPABASE_URL>/auth/v1`), `aud` `authenticated` and `exp`. A bad token gets `401 unauthorized`.
-  - **The role:** as in the monolith, the role is not in the JWT. It is `users.role` in Users, which the gateway gets from `GET /internal/users/{user_id}` (service JWT, `iss` = `gateway`, `aud` = `users`) and caches for 30 s. A role change or deletion therefore takes up to 30 s to apply. If Users does not answer and nothing is cached, the gateway answers `503 users_unavailable`.
+  - **The role:** as in the monolith, the role is not in the JWT. It is `users.role` in Users, which the gateway gets from `GET /v1/internal/users/{user_id}` (service JWT, `iss` = `gateway`, `aud` = `users`) and caches for 30 s. A role change or deletion therefore takes up to 30 s to apply. If Users does not answer and nothing is cached, the gateway answers `503 users_unavailable`.
   - **Deleted accounts:** a user with `deleted: true` gets `401 account_deleted`, even though their JWT stays valid until it expires.
-  - **No profile yet:** a user who signed up with Supabase but has no profile (404) may only call `POST /users`, and is forwarded as `customer`. Anything else on a route with a required login gets `403 profile_required`; on a route with an optional login the request goes on without user headers. The frontend creates the profile on the first login after signup.
+  - **No profile yet:** a user who signed up with Supabase but has no profile (404) may only call `POST /v1/users`, and is forwarded as `customer`. Anything else on a route with a required login gets `403 profile_required`; on a route with an optional login the request goes on without user headers. The frontend creates the profile on the first login after signup.
   - **On success** the gateway forwards `X-User-Id`, `X-User-Email` (the token's email) and `X-User-Role` (from Users).
 
-- **Service → service:** calls go to `/internal/*` paths with a service JWT. The gateway does not route `/internal/*`.
+- **Service → service:** calls go to `/v1/internal/*` paths with a service JWT. The gateway does not route `/v1/internal/*`.
 
-- **Service JWT:** there is no token issuer, so the caller signs its own token and sends it as `Authorization: Bearer <jwt>`. HS256 with a secret shared by the two services (env var `INTERNAL_JWT_SECRET`), claims `iss` = calling service (`payment`), `aud` = called service (`orders`), `iat`, and `exp` at most 60 s later. The called service checks the signature, `aud`, `exp`, and that `iss` is a caller it expects, and answers `401` problem+json otherwise. First use: Payment → Orders `GET /internal/orders/{order_id}/payment-details`.
+- **Service JWT:** there is no token issuer, so the caller signs its own token and sends it as `Authorization: Bearer <jwt>`. HS256 with a secret shared by the two services (env var `INTERNAL_JWT_SECRET`), claims `iss` = calling service (`payment`), `aud` = called service (`orders`), `iat`, and `exp` at most 60 s later. The called service checks the signature, `aud`, `exp`, and that `iss` is a caller it expects, and answers `401` problem+json otherwise. First use: Payment → Orders `GET /v1/internal/orders/{order_id}/payment-details`.
 
 **Data Orders copies.** In the monolith, the order pages and the confirmation email joined `order_items` to the product, watch, brand and image tables, and `orders` to `users`. After the split those tables are in Catalog and Users. So Orders keeps three copied columns: `orders.customer_email` (from `X-User-Email` when the order is created), plus `order_items.product_name` and `order_items.thumbnail_url` (from Catalog's reservation response). Order pages and `order_confirmed` are then served from Orders' own database, with no calls to other services, and the copy shows the product as it was when it was bought.
 
@@ -198,15 +200,15 @@ sequenceDiagram
     participant MQ as RabbitMQ
     participant NO as Notif
 
-    FE->>GW: POST /orders
-    GW->>OR: POST /orders (X-User-Id)
-    OR->>CA: POST /internal/reservations
+    FE->>GW: POST /v1/orders
+    GW->>OR: POST /v1/orders (X-User-Id)
+    OR->>CA: POST /v1/internal/reservations
     CA-->>OR: 201 reserved lines + prices
     CA-)MQ: product_availability_changed (reserved)
     OR-->>FE: 201 order RESERVED, expires_at
-    FE->>GW: POST /payments {order_id}
-    GW->>PA: POST /payments
-    PA->>OR: GET /internal/orders/{id}/payment-details
+    FE->>GW: POST /v1/payments {order_id}
+    GW->>PA: POST /v1/payments
+    PA->>OR: GET /v1/internal/orders/{id}/payment-details
     PA->>ST: create PaymentIntent (idempotency key = order id)
     PA-->>FE: client_secret
     FE->>ST: confirm payment (Stripe.js)
@@ -222,7 +224,7 @@ sequenceDiagram
 - **No payment within 30 min.** Orders → `order_expired`. Catalog releases the stock (`product_availability_changed` → available) and Payment cancels the PaymentIntent.
 - **Payment arrives after expiry.** Orders receives `payment_complete` for an EXPIRED order and publishes `refund_requested`. Payment refunds through Stripe, then publishes `payment_refunded`, and Orders sets the order to REFUNDED.
 - **Admin changes an order's status.** Unlike the monolith's `changeOrderStatus`, which allowed any change, statuses only go forward: PENDING → PROCESSING → SHIPPED → DELIVERED → RETURNED, plus CANCELLED from PENDING to DELIVERED and REFUNDED from any paid status (a RETURNED order is refunded, not cancelled, since its stock is already back). CANCELLED publishes `order_cancelled`; any other change publishes `order_status_changed`, and Catalog puts the stock back when the order leaves an active status. Setting REFUNDED also publishes `refund_requested` (reason `admin`), so Payment refunds the money through Stripe; the later `payment_refunded` changes nothing.
-- **Orders crashes after reserving.** Orders calls `DELETE /internal/reservations/{order_id}`. As a safety net, Catalog itself releases any reservation still active 5 min after its `expires_at`.
+- **Orders crashes after reserving.** Orders calls `DELETE /v1/internal/reservations/{order_id}`. As a safety net, Catalog itself releases any reservation still active 5 min after its `expires_at`.
 
 ---
 

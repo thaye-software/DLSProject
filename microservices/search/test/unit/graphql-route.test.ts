@@ -11,13 +11,13 @@ const FIELDS = `items { productId name slug brandId brandName brandSlug model re
 
 async function post(body: unknown, dependencies: Partial<AppDependencies> = {}, headers: Record<string, string> = { "content-type": "application/json" }) {
   const baseUrl = await serve(dependencies);
-  const response = await fetch(`${baseUrl}/search/graphql`, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
+  const response = await fetch(`${baseUrl}/v1/search/graphql`, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
   return { response, json: await response.json() };
 }
 
 const searchWith = (args: string, dependencies: Partial<AppDependencies> = {}) => post({ query: `{ search${args} { total } }` }, dependencies);
 
-describe("POST /search/graphql", () => {
+describe("POST /v1/search/graphql", () => {
   it("keeps docs/contracts/search.graphql equal to the served schema", () => {
     expect(readFileSync(new URL("../../../docs/contracts/search.graphql", import.meta.url), "utf8")).toBe(SEARCH_SDL);
   });
@@ -177,10 +177,10 @@ describe("POST /search/graphql", () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it("no longer serves GET /search", async () => {
+  it("no longer serves GET /v1/search", async () => {
     const baseUrl = await serve();
 
-    expect((await fetch(`${baseUrl}/search?q=rolex`)).status).toBe(404);
+    expect((await fetch(`${baseUrl}/v1/search?q=rolex`)).status).toBe(404);
   });
 });
 

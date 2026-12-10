@@ -23,10 +23,10 @@ function submariner(overrides: Partial<Product> = {}): Product {
 
 async function getProductResponse(productId: string, product: Product | null): Promise<Response> {
   const baseUrl = await serve({ getProduct: vi.fn(async () => product) });
-  return fetch(`${baseUrl}/products/${productId}`);
+  return fetch(`${baseUrl}/v1/products/${productId}`);
 }
 
-describe("GET /products/{product_id}", () => {
+describe("GET /v1/products/{product_id}", () => {
   it("answers 200 with the product summary", async () => {
     const response = await getProductResponse(PRODUCT_ID, submariner());
 
@@ -71,7 +71,7 @@ describe("GET /products/{product_id}", () => {
   it("answers 404 when the id is missing", async () => {
     const getProduct = vi.fn(async () => null);
     const baseUrl = await serve({ getProduct });
-    const response = await fetch(`${baseUrl}/products/${HIDDEN_ID}`);
+    const response = await fetch(`${baseUrl}/v1/products/${HIDDEN_ID}`);
 
     expect(response.status).toBe(404);
     expect(response.headers.get("content-type")).toMatch(/^application\/problem\+json/);
@@ -80,7 +80,7 @@ describe("GET /products/{product_id}", () => {
       title: "Product not found",
       status: 404,
       detail: "Product not found.",
-      instance: `/products/${HIDDEN_ID}`,
+      instance: `/v1/products/${HIDDEN_ID}`,
     });
     expect(getProduct).toHaveBeenCalledWith(HIDDEN_ID);
   });
@@ -88,7 +88,7 @@ describe("GET /products/{product_id}", () => {
   it("answers 404 when the id is not a UUID", async () => {
     const getProduct = vi.fn(async () => submariner());
     const baseUrl = await serve({ getProduct });
-    const response = await fetch(`${baseUrl}/products/not-a-uuid`);
+    const response = await fetch(`${baseUrl}/v1/products/not-a-uuid`);
 
     expect(response.status).toBe(404);
     expect((await response.json()).type).toBe("https://limitedwatches.dk/problems/not_found");

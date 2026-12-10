@@ -44,7 +44,7 @@ export class HttpCatalogClient implements CatalogClient {
   }
 
   async reserve({ orderId, items, expiresAt }: ReservationRequest): Promise<ReservationResult> {
-    const response = await fetch(new URL("internal/reservations", this.baseUrl), {
+    const response = await fetch(new URL("v1/internal/reservations", this.baseUrl), {
       method: "POST",
       headers: {
         authorization: `Bearer ${await this.serviceJwt()}`,
@@ -90,7 +90,7 @@ export class HttpCatalogClient implements CatalogClient {
   }
 
   async release(orderId: string): Promise<void> {
-    const response = await fetch(new URL(`internal/reservations/${encodeURIComponent(orderId)}`, this.baseUrl), {
+    const response = await fetch(new URL(`v1/internal/reservations/${encodeURIComponent(orderId)}`, this.baseUrl), {
       method: "DELETE",
       headers: { authorization: `Bearer ${await this.serviceJwt()}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

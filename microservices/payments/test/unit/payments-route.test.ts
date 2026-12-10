@@ -23,17 +23,17 @@ async function postPayment({ body = JSON.stringify({ order_id: ORDER_ID }), user
   const baseUrl = await serve({ createPaymentSession });
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (userId !== null) headers["x-user-id"] = userId;
-  const response = await fetch(`${baseUrl}/payments`, { method: "POST", headers, body });
+  const response = await fetch(`${baseUrl}/v1/payments`, { method: "POST", headers, body });
   return { response, createPaymentSession };
 }
 
 async function expectProblem(response: Response, status: number, problem: Record<string, unknown>) {
   expect(response.status).toBe(status);
   expect(response.headers.get("content-type")).toMatch(/^application\/problem\+json/);
-  expect(await response.json()).toMatchObject({ status, instance: "/payments", ...problem });
+  expect(await response.json()).toMatchObject({ status, instance: "/v1/payments", ...problem });
 }
 
-describe("POST /payments", () => {
+describe("POST /v1/payments", () => {
   it("answers 201 with the payment session for the caller's order", async () => {
     const { response, createPaymentSession } = await postPayment();
 

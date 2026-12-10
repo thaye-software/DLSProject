@@ -55,7 +55,7 @@ In Explore, with data source Loki:
 To make a log line, run `kubectl port-forward svc/payment 3006` in a second terminal, then:
 
 ```powershell
-curl.exe -s -o NUL -w "%{http_code}" -X POST http://localhost:3006/payments -H "Content-Type: application/json" -d "{}"
+curl.exe -s -o NUL -w "%{http_code}" -X POST http://localhost:3006/v1/payments -H "Content-Type: application/json" -d "{}"
 ```
 
 It prints 401, because there is no X-User-Id. Within a few seconds Service logs (app payment) shows "Request received", then a warn "Request completed" with statusCode 401.

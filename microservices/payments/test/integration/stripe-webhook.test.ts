@@ -64,7 +64,7 @@ async function deliver(event: Stripe.Event, provider: StripePaymentProvider) {
 }
 
 describe("Stripe webhook with real Stripe test-mode events", () => {
-  it("a PaymentIntent from POST /payments paid with a test card becomes a valid DKK payment_complete", async () => {
+  it("a PaymentIntent from POST /v1/payments paid with a test card becomes a valid DKK payment_complete", async () => {
     const since = Math.floor(Date.now() / 1000) - 5;
     const { provider, order, paymentIntentId } = await startCheckout();
     await payWith(paymentIntentId, "pm_card_visa");

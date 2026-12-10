@@ -29,7 +29,7 @@ export function orderRequest(productIds: string[]) {
 }
 
 export function createOrder(api: Gateway, productIds: string[], idempotencyKey: string = randomUUID()): Promise<ApiResponse> {
-  return api.call("POST", "/orders", { body: orderRequest(productIds), headers: { "idempotency-key": idempotencyKey } });
+  return api.call("POST", "/v1/orders", { body: orderRequest(productIds), headers: { "idempotency-key": idempotencyKey } });
 }
 
 export async function placeOrder(customer: Customer, productIds: string[]): Promise<{ order_id: string; status: string; totals: { total: { amount_minor: number } } }> {
@@ -39,8 +39,8 @@ export async function placeOrder(customer: Customer, productIds: string[]): Prom
 }
 
 export async function statusOf(api: Gateway, orderId: string): Promise<string> {
-  const response = await api.call("GET", `/orders/${orderId}`);
-  if (response.status !== 200) throw new Error(`GET /orders/${orderId} answered ${response.status}`);
+  const response = await api.call("GET", `/v1/orders/${orderId}`);
+  if (response.status !== 200) throw new Error(`GET /v1/orders/${orderId} answered ${response.status}`);
   return response.body.status;
 }
 
@@ -49,7 +49,7 @@ export async function waitForStatus(api: Gateway, orderId: string, status: strin
 }
 
 export async function startPayment(customer: Customer, orderId: string): Promise<{ payment_intent_id: string; order_id: string; amount: { amount_minor: number; currency: string } }> {
-  const response = await customer.api.call("POST", "/payments", { body: { order_id: orderId } });
+  const response = await customer.api.call("POST", "/v1/payments", { body: { order_id: orderId } });
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   return response.body;
 }

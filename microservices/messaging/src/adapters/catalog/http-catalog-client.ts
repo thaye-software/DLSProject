@@ -24,7 +24,7 @@ export class HttpCatalogClient implements CatalogClient {
   private async fetchProduct(productId: string): Promise<CatalogLookup> {
     let response: Response;
     try {
-      response = await fetch(new URL(`products/${encodeURIComponent(productId)}`, this.baseUrl), {
+      response = await fetch(new URL(`v1/products/${encodeURIComponent(productId)}`, this.baseUrl), {
         headers: { accept: "application/json" },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

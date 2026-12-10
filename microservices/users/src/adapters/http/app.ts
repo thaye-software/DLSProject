@@ -100,7 +100,7 @@ export function createApp({
     response.json({ status: "ok" });
   });
 
-  app.post("/users", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
+  app.post("/v1/users", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
     const instance = request.path;
     const userId = viewerIdFrom(request);
     const email = userEmailSchema.safeParse(request.get("x-user-email"));
@@ -146,7 +146,7 @@ export function createApp({
     }
   });
 
-  app.get("/users/username-available", async (request, response) => {
+  app.get("/v1/users/username-available", async (request, response) => {
     const query = usernameQuerySchema.safeParse(request.query);
     if (!query.success) {
       sendValidationProblem(response, request.path, describeIssues(query.error));
@@ -156,13 +156,13 @@ export function createApp({
     response.json({ username, available: !(await isUsernameTaken(username)) });
   });
 
-  app.get("/users/me", async (request, response) => {
+  app.get("/v1/users/me", async (request, response) => {
     const userId = requireViewer(request, response);
     if (!userId) return;
     sendUserOrNotFound(response, request.path, await getProfile(userId));
   });
 
-  app.patch("/users/me", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
+  app.patch("/v1/users/me", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
     const instance = request.path;
     const userId = requireViewer(request, response);
     if (!userId) return;
@@ -178,7 +178,7 @@ export function createApp({
     else sendUsernameTaken(response, instance);
   });
 
-  app.delete("/users/me", async (request, response) => {
+  app.delete("/v1/users/me", async (request, response) => {
     const userId = requireViewer(request, response);
     if (!userId) return;
     const result = await deleteAccount(userId);
@@ -186,7 +186,7 @@ export function createApp({
     else response.status(204).end();
   });
 
-  app.put("/users/me/address", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
+  app.put("/v1/users/me/address", express.json({ limit: JSON_BODY_LIMIT }), async (request, response) => {
     const instance = request.path;
     const userId = requireViewer(request, response);
     if (!userId) return;
@@ -198,14 +198,14 @@ export function createApp({
     sendUserOrNotFound(response, instance, await setAddress(userId, toAddress(body.data)));
   });
 
-  app.delete("/users/me/address", async (request, response) => {
+  app.delete("/v1/users/me/address", async (request, response) => {
     const userId = requireViewer(request, response);
     if (!userId) return;
     if (await removeAddress(userId)) response.status(204).end();
     else sendUserNotFound(response, request.path);
   });
 
-  app.put("/users/me/avatar", express.raw({ type: AVATAR_CONTENT_TYPES, limit: MAX_AVATAR_BYTES }), async (request, response) => {
+  app.put("/v1/users/me/avatar", express.raw({ type: AVATAR_CONTENT_TYPES, limit: MAX_AVATAR_BYTES }), async (request, response) => {
     const instance = request.path;
     const userId = requireViewer(request, response);
     if (!userId) return;
@@ -229,7 +229,7 @@ export function createApp({
   });
 
   app.get(
-    "/internal/users/:user_id",
+    "/v1/internal/users/:user_id",
     requireServiceJwt({ secret: internalJwtSecret, audience: "users", issuers: INTERNAL_CALLERS }),
     async (request, response) => {
       const userId = userIdSchema.safeParse(request.params.user_id);

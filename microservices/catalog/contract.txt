@@ -50,9 +50,9 @@ Auth
   (admin or customer), X-User-Email, and traceparent. Catalog accepts those
   headers only from the gateway.
 
-  GET /products/{product_id} is public. No login.
+  GET /v1/products/{product_id} is public. No login.
 
-  /internal/* is service-to-service. The gateway does not route it.
+  /v1/internal/* is service-to-service. The gateway does not route it.
   The caller signs an HS256 JWT with the shared INTERNAL_JWT_SECRET and sends
   Authorization: Bearer. Claims: iss = calling service, aud = catalog,
   iat, exp at most 60 seconds later. Catalog checks the signature, aud, exp,
@@ -67,7 +67,7 @@ GET /health
   503 problem+json otherwise: database_unavailable or broker_unavailable.
   Same shape as Orders.
 
-GET /products/{product_id}
+GET /v1/products/{product_id}
   Public. Also used by Messaging, Editorial, and Auctions.
   A hidden product is still 200, with availability hidden.
   200 ProductSummary:
@@ -80,7 +80,7 @@ GET /products/{product_id}
   (DECISIONS.md item 7). An auction win might not reserve here
   (DECISIONS.md item 2). This contract does not define either one.
 
-POST /internal/reservations
+POST /v1/internal/reservations
   Orders only. Service JWT, iss = orders.
   Header Idempotency-Key is a UUID and must equal order_id.
   Body:
@@ -117,7 +117,7 @@ POST /internal/reservations
   minutes. That covers Orders being down. Orders' own expiry is the normal
   path and runs at expires_at, five minutes earlier.
 
-DELETE /internal/reservations/{order_id}
+DELETE /v1/internal/reservations/{order_id}
   Orders only. Service JWT, iss = orders.
   Only for the rollback when Orders reserved and then failed to save the order.
   It releases only an active reservation.
@@ -244,8 +244,8 @@ What each neighbour does
 ------------------------
 
 Orders
-  Calls POST /internal/reservations and, only to roll back a failed save,
-  DELETE /internal/reservations/{order_id}.
+  Calls POST /v1/internal/reservations and, only to roll back a failed save,
+  DELETE /v1/internal/reservations/{order_id}.
   Publishes order_confirmed, order_cancelled, order_expired, and
   order_status_changed. Catalog never calls Orders.
   One reservation may hold several products, and a line quantity may be
@@ -263,7 +263,7 @@ Notif
   carries the copied product name and thumbnail.
 
 Messaging and Editorial
-  May call GET /products/{product_id}. A 404 means the product is gone.
+  May call GET /v1/products/{product_id}. A 404 means the product is gone.
   They keep their own copy of whatever they render. Catalog does not store
   messages or posts.
 
@@ -273,11 +273,11 @@ Search
   price, stock, visibility, and availability come from the latest event.
 
 Auctions
-  May call GET /products/{product_id}.
+  May call GET /v1/products/{product_id}.
   DECISIONS.md item 7 is open, so this contract does not say whether an
   auction reserves stock or the product becomes hidden.
   DECISIONS.md item 2 is open, so this contract does not say whether an
-  auction win calls POST /internal/reservations.
+  auction win calls POST /v1/internal/reservations.
 
 Users
   Publishes user_deleted. Catalog does not read profiles, emails, or

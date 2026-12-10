@@ -74,7 +74,7 @@ export function createApp({
     response.json({ status: "ok" });
   });
 
-  app.get("/products/:product_id", async (request, response) => {
+  app.get("/v1/products/:product_id", async (request, response) => {
     const instance = request.path;
     const productId = productIdSchema.safeParse(request.params.product_id);
     const product = productId.success ? await getProduct(productId.data) : null;
@@ -91,7 +91,7 @@ export function createApp({
     response.json(productSummaryJson(product));
   });
 
-  app.post("/internal/reservations", express.json(), ordersOnly, async (request, response) => {
+  app.post("/v1/internal/reservations", express.json(), ordersOnly, async (request, response) => {
     const instance = request.path;
     const key = idempotencyKeySchema.safeParse(request.get("idempotency-key"));
     if (!key.success) {
@@ -127,7 +127,7 @@ export function createApp({
     response.status(201).json(reservationJson(result.reservation));
   });
 
-  app.delete("/internal/reservations/:order_id", ordersOnly, async (request, response) => {
+  app.delete("/v1/internal/reservations/:order_id", ordersOnly, async (request, response) => {
     const orderId = request.params.order_id;
     if (typeof orderId === "string") await releaseReservation(orderId);
     response.status(204).end();

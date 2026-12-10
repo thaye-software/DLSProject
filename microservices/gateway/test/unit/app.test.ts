@@ -69,7 +69,7 @@ const problemType = async (res: Response) => ((await res.json()) as { type: stri
 
 describe("gateway app", () => {
   it("strips forged identity headers on a public route", async () => {
-    const res = await fetch(`${base}/contact`, {
+    const res = await fetch(`${base}/v1/contact`, {
       method: "POST",
       headers: { "x-user-id": "evil", "x-user-role": "admin", "content-type": "application/json" },
       body: "{}",
@@ -81,7 +81,7 @@ describe("gateway app", () => {
   });
 
   it("sets identity headers from the token", async () => {
-    const res = await fetch(`${base}/orders`, { headers: await bearer() });
+    const res = await fetch(`${base}/v1/orders`, { headers: await bearer() });
     expect(res.status).toBe(200);
     const seen = upstream.lastRequest()!.headers;
     expect(seen["x-user-id"]).toBe(USER_ID);
@@ -90,18 +90,18 @@ describe("gateway app", () => {
   });
 
   it("takes the admin role from Users", async () => {
-    await fetch(`${base}/orders`, { headers: await bearer({ sub: ADMIN_ID }) });
+    await fetch(`${base}/v1/orders`, { headers: await bearer({ sub: ADMIN_ID }) });
     expect(upstream.lastRequest()!.headers["x-user-role"]).toBe("admin");
   });
 
   it("ignores an admin claim in the token when Users says customer", async () => {
-    await fetch(`${base}/orders`, { headers: await bearer({ app_metadata: { role: "admin" } }) });
+    await fetch(`${base}/v1/orders`, { headers: await bearer({ app_metadata: { role: "admin" } }) });
     expect(upstream.lastRequest()!.headers["x-user-role"]).toBe("customer");
   });
 
   it("rejects a deleted account with 401 account_deleted", async () => {
     const before = upstream.lastRequest();
-    const res = await fetch(`${base}/orders`, { headers: await bearer({ sub: DELETED_ID }) });
+    const res = await fetch(`${base}/v1/orders`, { headers: await bearer({ sub: DELETED_ID }) });
     expect(res.status).toBe(401);
     expect(res.headers.get("content-type")).toMatch(/^application\/problem\+json/);
     expect(await problemType(res)).toMatch(/\/account_deleted$/);
@@ -110,14 +110,14 @@ describe("gateway app", () => {
 
   it("answers 403 profile_required to a user without a profile", async () => {
     const before = upstream.lastRequest();
-    const res = await fetch(`${base}/orders`, { headers: await bearer({ sub: NEW_USER_ID }) });
+    const res = await fetch(`${base}/v1/orders`, { headers: await bearer({ sub: NEW_USER_ID }) });
     expect(res.status).toBe(403);
     expect(await problemType(res)).toMatch(/\/profile_required$/);
     expect(upstream.lastRequest()).toBe(before);
   });
 
-  it("lets a user without a profile create it with POST /users, as customer", async () => {
-    const res = await fetch(`${base}/users`, {
+  it("lets a user without a profile create it with POST /v1/users, as customer", async () => {
+    const res = await fetch(`${base}/v1/users`, {
       method: "POST",
       headers: { ...(await bearer({ sub: NEW_USER_ID })), "content-type": "application/json" },
       body: '{"username":"mette"}',
@@ -125,41 +125,41 @@ describe("gateway app", () => {
     expect(res.status).toBe(200);
     const seen = upstream.lastRequest()!;
     expect(seen.method).toBe("POST");
-    expect(seen.url).toBe("/users");
+    expect(seen.url).toBe("/v1/users");
     expect(seen.headers["x-user-id"]).toBe(NEW_USER_ID);
     expect(seen.headers["x-user-email"]).toBe("a@b.dk");
     expect(seen.headers["x-user-role"]).toBe("customer");
   });
 
   it("forwards a user without a profile anonymously on an optional route", async () => {
-    const res = await fetch(`${base}/products`, { headers: { ...(await bearer({ sub: NEW_USER_ID })), "x-user-id": "evil" } });
+    const res = await fetch(`${base}/v1/products`, { headers: { ...(await bearer({ sub: NEW_USER_ID })), "x-user-id": "evil" } });
     expect(res.status).toBe(200);
     expect(upstream.lastRequest()!.headers["x-user-id"]).toBeUndefined();
   });
 
   it("answers 503 users_unavailable when the role cannot be looked up", async () => {
-    const res = await fetch(`${base}/orders`, { headers: await bearer({ sub: OUTAGE_ID }) });
+    const res = await fetch(`${base}/v1/orders`, { headers: await bearer({ sub: OUTAGE_ID }) });
     expect(res.status).toBe(503);
     expect(await problemType(res)).toMatch(/\/users_unavailable$/);
   });
 
   it("routes the signed-in user's profile to Users", async () => {
-    const res = await fetch(`${base}/users/me`, { headers: await bearer() });
+    const res = await fetch(`${base}/v1/users/me`, { headers: await bearer() });
     expect(res.status).toBe(200);
-    expect(upstream.lastRequest()!.url).toBe("/users/me");
+    expect(upstream.lastRequest()!.url).toBe("/v1/users/me");
     expect(upstream.lastRequest()!.headers["x-user-id"]).toBe(USER_ID);
   });
 
   it("checks a username without a login", async () => {
-    const res = await fetch(`${base}/users/username-available?username=mette`);
+    const res = await fetch(`${base}/v1/users/username-available?username=mette`);
     expect(res.status).toBe(200);
-    expect(upstream.lastRequest()!.url).toBe("/users/username-available?username=mette");
+    expect(upstream.lastRequest()!.url).toBe("/v1/users/username-available?username=mette");
     expect(upstream.lastRequest()!.headers["x-user-id"]).toBeUndefined();
   });
 
   it("required route without token", async () => {
     const before = upstream.lastRequest();
-    const res = await fetch(`${base}/orders`);
+    const res = await fetch(`${base}/v1/orders`);
     expect(res.status).toBe(401);
     expect(res.headers.get("content-type")).toMatch(/^application\/problem\+json/);
     expect(((await res.json()) as { type: string }).type).toMatch(/\/unauthorized$/);
@@ -167,12 +167,12 @@ describe("gateway app", () => {
   });
 
   it('required route with "Bearer " and no token', async () => {
-    const res = await fetch(`${base}/orders`, { headers: { authorization: "Bearer " } });
+    const res = await fetch(`${base}/v1/orders`, { headers: { authorization: "Bearer " } });
     expect(res.status).toBe(401);
   });
 
   it("optional route without token", async () => {
-    const res = await fetch(`${base}/products`);
+    const res = await fetch(`${base}/v1/products`);
     expect(res.status).toBe(200);
     const seen = upstream.lastRequest()!.headers;
     expect(seen["x-user-id"]).toBeUndefined();
@@ -182,7 +182,7 @@ describe("gateway app", () => {
 
   it("optional route with expired token", async () => {
     const expired = await token({}, { expiresIn: "-1m" });
-    const res = await fetch(`${base}/products`, { headers: { authorization: `Bearer ${expired}` } });
+    const res = await fetch(`${base}/v1/products`, { headers: { authorization: `Bearer ${expired}` } });
     expect(res.status).toBe(401);
   });
 
@@ -190,10 +190,10 @@ describe("gateway app", () => {
     "/internal/reservations",
     "/Internal/reservations",
     "//internal/x",
-    "/orders/..%2Finternal/reservations",
-    "/orders/%E0%A4%A",
+    "/v1/orders/..%2Finternal/reservations",
+    "/v1/orders/%E0%A4%A",
   ])("internal path %s 404s", async (path) => {
-    await fetch(`${base}/products`); // marker request
+    await fetch(`${base}/v1/products`); // marker request
     const before = upstream.lastRequest();
     const res = await fetch(`${base}${path}`, { headers: await bearer() });
     expect(res.status).toBe(404);
@@ -201,7 +201,7 @@ describe("gateway app", () => {
   });
 
   it("unconfigured upstream", async () => {
-    const res = await fetch(`${downBase}/orders`, { headers: await bearer() });
+    const res = await fetch(`${downBase}/v1/orders`, { headers: await bearer() });
     expect(res.status).toBe(503);
   });
 
@@ -218,36 +218,36 @@ describe("gateway app", () => {
   });
 
   it("forwards encoded and repeated query params", async () => {
-    await fetch(`${base}/search?q=rolex%20sub&brand=omega&page=2`);
-    expect(upstream.lastRequest()!.url).toBe("/search?q=rolex%20sub&brand=omega&page=2");
+    await fetch(`${base}/v1/search?q=rolex%20sub&brand=omega&page=2`);
+    expect(upstream.lastRequest()!.url).toBe("/v1/search?q=rolex%20sub&brand=omega&page=2");
   });
 
   it("keeps a valid traceparent", async () => {
     const tp = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
-    await fetch(`${base}/search`, { headers: { traceparent: tp } });
+    await fetch(`${base}/v1/search`, { headers: { traceparent: tp } });
     expect(upstream.lastRequest()!.headers.traceparent).toBe(tp);
   });
 
   it("generates traceparent when missing or invalid", async () => {
-    await fetch(`${base}/search`);
+    await fetch(`${base}/v1/search`);
     expect(upstream.lastRequest()!.headers.traceparent).toMatch(TRACEPARENT);
-    await fetch(`${base}/search`, { headers: { traceparent: "garbage" } });
+    await fetch(`${base}/v1/search`, { headers: { traceparent: "garbage" } });
     expect(upstream.lastRequest()!.headers.traceparent).toMatch(TRACEPARENT);
   });
 
   it("upstream down answers 502 quickly", async () => {
     const started = Date.now();
-    const res = await fetch(`${downBase}/search`);
+    const res = await fetch(`${downBase}/v1/search`);
     expect(res.status).toBe(502);
     expect(res.headers.get("content-type")).toMatch(/^application\/problem\+json/);
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it("CORS preflight", async () => {
-    const ok = await fetch(`${base}/orders`, { method: "OPTIONS", headers: { origin: ORIGIN } });
+    const ok = await fetch(`${base}/v1/orders`, { method: "OPTIONS", headers: { origin: ORIGIN } });
     expect(ok.status).toBe(204);
     expect(ok.headers.get("access-control-allow-origin")).toBe(ORIGIN);
-    const bad = await fetch(`${base}/orders`, { method: "OPTIONS", headers: { origin: "https://evil.example" } });
+    const bad = await fetch(`${base}/v1/orders`, { method: "OPTIONS", headers: { origin: "https://evil.example" } });
     expect(bad.headers.get("access-control-allow-origin")).toBeNull();
   });
 

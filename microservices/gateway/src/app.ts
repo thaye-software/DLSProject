@@ -17,7 +17,7 @@ const REFUSALS: Record<Exclude<Access["kind"], "allowed" | "anonymous">, Omit<Pr
     code: "profile_required",
     title: "Profile Required",
     status: 403,
-    detail: "Create your profile with POST /users first.",
+    detail: "Create your profile with POST /v1/users first.",
   },
   users_unavailable: {
     code: "users_unavailable",

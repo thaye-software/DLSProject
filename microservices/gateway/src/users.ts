@@ -8,11 +8,11 @@ export type DirectoryUser = { role: Role; deleted: boolean };
 
 export type UserLookup =
   | { kind: "found"; user: DirectoryUser }
-  // Signed up with Supabase, but POST /users has not created the profile yet.
+  // Signed up with Supabase, but POST /v1/users has not created the profile yet.
   | { kind: "no_profile" }
   | { kind: "unavailable" };
 
-// Users' GET /internal/users/{user_id}.
+// Users' GET /v1/internal/users/{user_id}.
 export type UserDirectory = {
   lookup(userId: string): Promise<UserLookup>;
 };
@@ -47,7 +47,7 @@ export class HttpUsersClient implements UserDirectory {
   async lookup(userId: string): Promise<UserLookup> {
     let response: Response;
     try {
-      response = await fetch(new URL(`internal/users/${encodeURIComponent(userId)}`, this.baseUrl), {
+      response = await fetch(new URL(`v1/internal/users/${encodeURIComponent(userId)}`, this.baseUrl), {
         headers: { authorization: `Bearer ${await this.serviceJwt()}`, accept: "application/json" },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -96,7 +96,7 @@ const DEFAULT_MAX_ENTRIES = 10_000;
 type Entry = { user: DirectoryUser; fetchedAt: number };
 
 // Every authenticated request is a lookup, so Users is asked at most once per user per TTL. "No profile" is never
-// cached: the request right after POST /users must already see the new profile.
+// cached: the request right after POST /v1/users must already see the new profile.
 export class CachedUserDirectory implements UserDirectory {
   private readonly entries = new Map<string, Entry>();
   // Concurrent misses for one user share one call to Users.

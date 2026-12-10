@@ -8,7 +8,7 @@ Contracts: `contract.md` (summary), `../docs/contracts/search.graphql` (the Grap
 
 | Direction | What | Notes |
 |---|---|---|
-| HTTP in | `POST /search/graphql` | Public via gateway. GraphQL, one `search` query: `q` (words, max 200 characters), `brand` (slug), `availability` (list, default `[available]`, `hidden` is not allowed), `minPrice` / `maxPrice` (øre, inclusive), `page`, `pageSize` (1–100, default 20). JSON body `{ query, variables?, operationName? }`. An out-of-range argument answers `200` with `errors[].extensions.code` `validation_error`; a query that does not fit the schema answers `400`. |
+| HTTP in | `POST /v1/search/graphql` | Public via gateway. GraphQL, one `search` query: `q` (words, max 200 characters), `brand` (slug), `availability` (list, default `[available]`, `hidden` is not allowed), `minPrice` / `maxPrice` (øre, inclusive), `page`, `pageSize` (1–100, default 20). JSON body `{ query, variables?, operationName? }`. An out-of-range argument answers `200` with `errors[].extensions.code` `validation_error`; a query that does not fit the schema answers `400`. |
 | HTTP in | `GET /health` | `200` when RabbitMQ and MongoDB are up. Redis is not checked: without it searches still work, uncached. |
 | RabbitMQ in | `product_created`, `product_updated`, `product_deleted`, `product_availability_changed`, `brand_updated` on `catalog.events` | Queue `search.catalog.events`, dead letters to `search.catalog.events.dlq`. A body that doesn't match its event type is dead-lettered at once, a handler that throws after 5 retries. |
 | Publishes | nothing | |
