@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { formatMoney, type Money } from "@/lib/money";
 
-// Replace with a real key after the UI flow works (do not commit a live key casually).
+// Replace ANTHROPIC_API_KEY = "DUMMYKEY"; with a real key.
 const ANTHROPIC_API_KEY = "DUMMYKEY";
 const ANTHROPIC_MODEL = "claude-haiku-5-5";
 
