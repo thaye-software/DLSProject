@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 import { formatMoney, type Money } from "@/lib/money";
 
-// Replace ANTHROPIC_API_KEY = "DUMMYKEY"; with a real key.
-const ANTHROPIC_API_KEY = "DUMMYKEY";
+// Server-only. Read at request time so the key stays out of the bundle and the image.
+// Local: microservices/frontend/.env.local. Do not prefix with NEXT_PUBLIC_.
 const ANTHROPIC_MODEL = "claude-haiku-5-5";
 
 type ListingBody = {
@@ -79,13 +79,18 @@ export async function POST(request: Request) {
 
   const content = `${prompt}\n\nWatch facts:\n${facts}`;
 
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ error: "ANTHROPIC_API_KEY is not set" }, { status: 500 });
+  }
+
   let anthropicRes: Response;
   try {
     anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
+        "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
