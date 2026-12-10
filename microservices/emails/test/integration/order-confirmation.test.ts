@@ -7,10 +7,9 @@ import { connectToBroker } from "../../src/rabbitmq/connection.js";
 import { handleEvent, startConsumer } from "../../src/rabbitmq/consumer.js";
 import { orderConfirmedDataSchema } from "../../src/order-confirmation/order-confirmation-schema.js";
 import { assertConsumerTopology } from "../../src/rabbitmq/topology.js";
-import { ResendMailer } from "../../src/mailer/resend-mailer.js";
+import { FakeMailer } from "../../src/mailer/fake-mailer.js";
 import { sendOrderConfirmation } from "../../src/order-confirmation/order-confirmation-service.js";
 import { orderConfirmedEvent } from "../fixtures/order-confirmed.js";
-import { resendTestEnv } from "../support/resend-env.js";
 
 const QUEUE = "notif.order.events";
 
@@ -28,8 +27,8 @@ afterAll(async () => {
 });
 
 describe("order_confirmed → order confirmation email", () => {
-  it("sends the contract's example event through Resend and acks it", async () => {
-    const mailer = new ResendMailer(resendTestEnv());
+  it("emails the customer for the contract's example event and acks it", async () => {
+    const mailer = new FakeMailer();
     const send = vi.spyOn(mailer, "send");
     const broker = await connectToBroker(container.getAmqpUrl());
     const ack = vi.spyOn(broker.channel, "ack");
@@ -52,9 +51,7 @@ describe("order_confirmed → order confirmation email", () => {
 
     await vi.waitFor(() => expect(send).toHaveBeenCalledOnce(), { timeout: 15_000 });
     await expect(send.mock.results[0]!.value).resolves.toBeUndefined();
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "delivered@resend.dev", idempotencyKey: event.id }),
-    );
+    expect(mailer.sent).toEqual([expect.objectContaining({ to: "delivered@resend.dev", idempotencyKey: event.id })]);
     await vi.waitFor(() => expect(ack).toHaveBeenCalledOnce());
     await broker.close();
     expect((await publisher.checkQueue(QUEUE)).messageCount).toBe(0);

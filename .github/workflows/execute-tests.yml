@@ -31,14 +31,10 @@ on:
         type: boolean
         default: true
     secrets:
-      # The system tests run Payment against Stripe in test mode, Notif against Resend and sign customers up in
-      # Supabase. The Payment and Notif integration tests call Stripe and Resend too. A missing key fails those
-      # tests with a message naming it.
+      # The system tests run Payment against Stripe in test mode and sign customers up in Supabase. The Payment
+      # integration tests call Stripe too. A missing key fails those tests with a message naming it. No test calls
+      # Resend: its free plan allows 100 emails a day, so Notif runs with its fake mailer.
       STRIPE_SECRET_KEY:
-        required: false
-      RESEND_API_KEY:
-        required: false
-      RESEND_FROM_EMAIL:
         required: false
       SUPABASE_URL:
         required: false
@@ -137,8 +133,6 @@ jobs:
         run: npm run test:integration
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
 
   system-tests:
     needs: typecheck-build
@@ -146,8 +140,6 @@ jobs:
     uses: ./.github/workflows/system-tests.yml
     secrets:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}

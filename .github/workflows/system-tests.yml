@@ -1,4 +1,4 @@
-# Starts every microservice together with docker compose (Stripe in test mode, Resend, Supabase) and runs the
+# Starts every microservice together with docker compose (Stripe in test mode, Supabase) and runs the
 # cross-service journeys in microservices/system-tests against it: checkout, cancellation, fulfilment,
 # account deletion, search and messaging, each with its failure paths.
 #
@@ -11,10 +11,6 @@ on:
   workflow_call:
     secrets:
       STRIPE_SECRET_KEY:
-        required: false
-      RESEND_API_KEY:
-        required: false
-      RESEND_FROM_EMAIL:
         required: false
       SUPABASE_URL:
         required: false
@@ -44,13 +40,11 @@ jobs:
     defaults:
       run:
         working-directory: microservices/system-tests
-    # Payment uses the Stripe key, Notif the Resend ones, Users, Messaging and the gateway the Supabase ones. The
+    # Payment uses the Stripe key, Users, Messaging and the gateway the Supabase ones; Notif uses its fake mailer. The
     # tests pay orders with the Stripe key and sign customers up with the Supabase service role key.
     # `npm run stack:up` stops with a message naming any that is missing, and refuses a live Stripe key.
     env:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
