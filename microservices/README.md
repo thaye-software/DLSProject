@@ -13,7 +13,7 @@ Node/TypeScript services, one folder each with a `Dockerfile`, a `README.md` (in
 | Users | `users/` | Postgres | 3005 | 30005 |
 | Payment | `payments/` | none | 3006 | 30006 |
 | Notif | `emails/` | none | 3007 | 30007 |
-| RabbitMQ | | | 5672, UI 15672 | 30672, UI 31672 |
+| RabbitMQ | | | 5672, UI 15672 | UI 31672 |
 
 Every service answers `GET /health` with `{"status":"ok"}`.
 

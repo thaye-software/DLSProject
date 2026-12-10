@@ -29,7 +29,7 @@ Every pod should be Running and ready. A scaled-up service has several pods. The
 | Users | localhost:30005 |
 | Grafana, Prometheus | http://localhost:30300, http://localhost:30090 ([monitoringguide.md](monitoringguide.md)) |
 | Other services | `kubectl port-forward svc/<name> <port>`: orders 3000, catalog 3002, search 3003, messaging 3004, payment 3006, notif 3007. Each has `/health` |
-| RabbitMQ UI | `kubectl port-forward svc/rabbitmq 15672`, then http://localhost:15672, guest / guest |
+| RabbitMQ UI | http://localhost:31672, guest / guest |
 | Databases | `kubectl port-forward svc/<name>-db <port>`. users-db is also on localhost:30435 |
 
 In Lens, the bottom bar says `docker-desktop (v1.36.1)`. An empty Overview metrics panel is normal, and so is "Node docker-desktop has been rebooted" after a start.
