@@ -1,5 +1,5 @@
-# Prometheus' settings. For now it only scrapes itself: the k6 load test pushes its results in
-# (remote write, see deployment.yaml), and the services do not expose /metrics yet.
+# Prometheus' settings. It scrapes itself and kube-state-metrics (pods per app, for the HPAs). The k6 load test
+# pushes its results in (remote write, see deployment.yaml), and the services do not expose /metrics yet.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -16,3 +16,7 @@ data:
       - job_name: prometheus
         static_configs:
           - targets: ["localhost:9090"]
+
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: ["kube-state-metrics.monitoring.svc:8080"]

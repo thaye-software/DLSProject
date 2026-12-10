@@ -95,6 +95,11 @@ resources:
   - monitoring/loki/deployment.yaml
   - monitoring/loki/pvc.yaml
   - monitoring/loki/service.yaml
+  - monitoring/kube-state-metrics/clusterrole.yaml
+  - monitoring/kube-state-metrics/clusterrolebinding.yaml
+  - monitoring/kube-state-metrics/deployment.yaml
+  - monitoring/kube-state-metrics/service.yaml
+  - monitoring/kube-state-metrics/serviceaccount.yaml
   - monitoring/namespace.yaml
   - monitoring/prometheus/configmap.yaml
   - monitoring/prometheus/deployment.yaml

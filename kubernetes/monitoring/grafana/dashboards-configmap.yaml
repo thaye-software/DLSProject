@@ -242,6 +242,22 @@ data:
           "fieldConfig": { "defaults": { "unit": "short", "min": 0, "custom": { "fillOpacity": 15, "lineInterpolation": "stepAfter" } }, "overrides": [] }
         },
         {
+          "id": 14,
+          "title": "Pods per service (autoscaling)",
+          "description": "How many pods each service runs, as its HPA scales it. Compare with the p95 response time next to it. Covers the dashboard's time range, not only the selected test run.",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_current_replicas{namespace=\"default\"})",
+              "legendFormat": "{{horizontalpodautoscaler}}"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "short", "min": 0, "decimals": 0, "custom": { "fillOpacity": 0, "lineInterpolation": "stepAfter", "lineWidth": 2 } }, "overrides": [] }
+        },
+        {
           "id": 7,
           "title": "Requests per second, by service",
           "type": "timeseries",
@@ -261,7 +277,7 @@ data:
           "title": "Response time, all requests",
           "description": "The dashed lines are the limits of the test: 500 ms for p95 and 1 s for p99.",
           "type": "timeseries",
-          "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+          "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
@@ -313,7 +329,7 @@ data:
           "title": "Requests per second, by user type",
           "description": "Requests of the customers and of the admins. The checks before the test starts are not included.",
           "type": "timeseries",
-          "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+          "gridPos": { "x": 0, "y": 28, "w": 24, "h": 8 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
@@ -345,7 +361,7 @@ data:
           "title": "Endpoints",
           "description": "Every endpoint the test called in the selected time range. Click a column title to sort.",
           "type": "table",
-          "gridPos": { "x": 0, "y": 28, "w": 24, "h": 12 },
+          "gridPos": { "x": 0, "y": 36, "w": 24, "h": 12 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
@@ -405,7 +421,7 @@ data:
           "title": "Warnings and errors the services logged",
           "description": "From Loki: log lines with level warn, error or fatal, and everything written to stderr. The services that do not log JSON yet only show up through stderr.",
           "type": "logs",
-          "gridPos": { "x": 0, "y": 40, "w": 24, "h": 12 },
+          "gridPos": { "x": 0, "y": 48, "w": 24, "h": 12 },
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {

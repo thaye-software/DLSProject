@@ -36,7 +36,7 @@ The log ends with `THRESHOLDS`, a check mark or cross per limit, then the checks
 
 ## Grafana
 
-Open http://localhost:30300, Dashboards, DLS, k6 load test. It updates every 5 seconds. **Test run** picks a run by its start time (UTC), and the time range must cover that run. The panels show the three limits, requests and peak users, virtual users over time, requests per second (by service and user type), and response time (p50, p95, p99). They also show p95 by service, failed requests by service and status, a sortable per-endpoint table, and the services' warnings and errors from Loki. The figures come from histograms and can differ from the k6 log by a few percent. The k6 log is exact. In Prometheus (http://localhost:30090) every k6 metric starts with `k6_`.
+Open http://localhost:30300, Dashboards, DLS, k6 load test. It updates every 5 seconds. **Test run** picks a run by its start time (UTC), and the time range must cover that run. The panels show the three limits, requests and peak users, virtual users over time, pods per service as the HPAs scale them (from kube-state-metrics; it follows the time range, not the test run), requests per second (by service and user type), and response time (p50, p95, p99). They also show p95 by service, failed requests by service and status, a sortable per-endpoint table, and the services' warnings and errors from Loki. The figures come from histograms and can differ from the k6 log by a few percent. The k6 log is exact. In Prometheus (http://localhost:30090) every k6 metric starts with `k6_`.
 
 ## What the users do
 

@@ -39,7 +39,7 @@ The second command lists the apps Promtail has found, such as catalog and notif.
 
 ## Logs
 
-Open Dashboards, DLS, Service logs, and pick the namespace (default), the apps, the levels and the text to find. The upper panel counts lines per level. The lower panel shows the lines. Click a line to see all its fields. Only the Node services log JSON with a level, so choose Level All to see the databases and RabbitMQ.
+Open Dashboards, DLS, Service logs, and pick the namespace (default), the apps, the levels and the text to find. The upper panel counts lines per level. The lower panel shows the lines. Click a line to see all its fields. All the Node services log JSON with a level; the databases and RabbitMQ do not, so choose Level All to see them too.
 
 In Explore, with data source Loki:
 
