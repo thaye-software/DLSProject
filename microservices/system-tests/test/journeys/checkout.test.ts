@@ -78,7 +78,7 @@ describe("checkout (Orders → Catalog → Payment → Orders → Catalog + Noti
     await stripeDeclinesPayment(payment);
 
     await vi.waitFor(
-      async () => expect(await serviceLogs("orders")).toMatch(new RegExp(`payment_failed .*order ${order.order_id} payment attempt failed \\(card_declined\\)`)),
+      async () => expect(await serviceLogs("orders")).toMatch(new RegExp(`"orderId":"${order.order_id}".*"msg":"payment_failed: order payment attempt failed \\(card_declined\\)`)),
       { timeout: 20_000, interval: 500 },
     );
     expect(await statusOf(customer.api, order.order_id)).toBe("RESERVED");
