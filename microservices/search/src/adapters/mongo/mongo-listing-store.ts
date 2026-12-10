@@ -1,4 +1,4 @@
-import { MongoServerError, type Collection, type Db, type Filter, type WithoutId } from "mongodb";
+import { MongoServerError, type Collection, type Db, type Filter } from "mongodb";
 import type { AvailabilityResult, ListingStore, WriteResult } from "../../application/ports/listing-store.js";
 import type { Availability, Brand, Listing, SearchQuery, SearchResult } from "../../domain/listing.js";
 
@@ -128,7 +128,7 @@ export class MongoListingStore implements ListingStore {
   ): Promise<WriteResult> {
     for (;;) {
       try {
-        await collection.replaceOne({ _id: id, version: { $lt: version } } as Filter<T>, fields as WithoutId<T>, { upsert: true });
+        await collection.replaceOne({ _id: id, version: { $lt: version } } as Filter<T>, fields, { upsert: true });
         return "written";
       } catch (error) {
         if (!isDuplicateKey(error)) throw error;

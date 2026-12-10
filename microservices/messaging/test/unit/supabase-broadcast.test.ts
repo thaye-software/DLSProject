@@ -9,7 +9,7 @@ describe("SupabaseBroadcast", () => {
     const broadcaster = new SupabaseBroadcast({
       url: "http://localhost:54321",
       secretKey: "service-role",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
     });
 
     await broadcaster.messageCreated(message());
@@ -42,7 +42,7 @@ describe("SupabaseBroadcast", () => {
     const broadcaster = new SupabaseBroadcast({
       url: "http://localhost:54321",
       secretKey: "service-role",
-      fetchImpl: vi.fn(async () => new Response("nope", { status: 500 })) as unknown as typeof fetch,
+      fetchImpl: vi.fn(async () => new Response("nope", { status: 500 })),
     });
 
     await expect(broadcaster.messageCreated(message())).rejects.toThrow("Supabase broadcast message failed");

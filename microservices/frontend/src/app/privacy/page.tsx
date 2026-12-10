@@ -141,7 +141,7 @@ export default function PrivacyPolicyPage() {
         <h2 className="text-2xl font-semibold mb-2">Changes to this Policy</h2>
         <p className="mb-2">
           We may update this Privacy Policy occasionally. We will post the
-          updated policy on this page with a new "Last updated" date.
+          updated policy on this page with a new &quot;Last updated&quot; date.
         </p>
       </section>
 

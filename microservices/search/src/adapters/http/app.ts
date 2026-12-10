@@ -62,7 +62,7 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
       return;
     }
     const result = await executeSearchGraphql(
-      { query, variables: (variables ?? undefined) as Record<string, unknown> | undefined, operationName: (operationName ?? undefined) as string | undefined },
+      { query, variables: (variables ?? undefined) as Record<string, unknown> | undefined, operationName: (operationName ?? undefined) },
       { search },
     );
     // No data: the document never ran (syntax, unknown field, wrong argument type). A failure of ours stays a 500 so
@@ -80,7 +80,7 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
 // Express 5 forwards rejected route promises here, e.g. when MongoDB is down.
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
   // express.json() errors (malformed JSON, body too large) are the client's.
-  if (error?.expose && typeof error.status === "number" && error.status < 500) {
+  if (isClientHttpError(error)) {
     sendProblem(response, { code: "bad_request", title: "Invalid request", status: error.status, detail: error.message, instance: request.path });
     return;
   }
@@ -93,3 +93,15 @@ const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _
     instance: request.path,
   });
 };
+
+// The body parsers throw http-errors, which set expose on 4xx errors.
+function isClientHttpError(error: unknown): error is Error & { status: number } {
+  return (
+    error instanceof Error &&
+    "expose" in error &&
+    Boolean(error.expose) &&
+    "status" in error &&
+    typeof error.status === "number" &&
+    error.status < 500
+  );
+}

@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-export default function ToastWrapper({ state }: { state: any }) {
+type ToastState = { message?: string; success?: boolean; redirectUrl?: string };
+
+export default function ToastWrapper({ state }: { state: ToastState }) {
   const router = useRouter();
 
   useEffect(() => {

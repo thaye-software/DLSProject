@@ -10,7 +10,7 @@ export default function TermsAndConditionsPage() {
 
       <section className="prose max-w-none mb-6">
         <p>
-          These Terms and Conditions ("Terms") govern your access to and use of
+          These Terms and Conditions (&quot;Terms&quot;) govern your access to and use of
           the Finite Watches website and services. By using our site or placing
           an order, you agree to be bound by these Terms. If you do not agree to
           these Terms, please do not use the site.
@@ -20,7 +20,7 @@ export default function TermsAndConditionsPage() {
       <section className="mb-6">
         <h2 className="text-2xl font-semibold mb-2">Definitions</h2>
         <p className="text-sm text-muted-foreground">
-          "We", "us" and "our" refer to Finite Watches. "You" or "customer"
+          &quot;We&quot;, &quot;us&quot; and &quot;our&quot; refer to Finite Watches. &quot;You&quot; or &quot;customer&quot;
           refers to any person or entity using our website or purchasing
           products.
         </p>
@@ -101,7 +101,7 @@ export default function TermsAndConditionsPage() {
         <p className="mb-2">
           You agree to indemnify and hold harmless Finite Watches, its
           officers, directors and employees from any claims, losses, damages and
-          expenses (including reasonable attorneys' fees) arising from your use
+          expenses (including reasonable attorneys&apos; fees) arising from your use
           of the site or violation of these Terms.
         </p>
       </section>
@@ -119,7 +119,7 @@ export default function TermsAndConditionsPage() {
         <h2 className="text-2xl font-semibold mb-2">Changes to These Terms</h2>
         <p className="mb-2">
           We may update these Terms from time to time. Updated Terms will be
-          posted on this page with a new "Last updated" date. Continued use of
+          posted on this page with a new &quot;Last updated&quot; date. Continued use of
           the site after changes constitutes acceptance of the updated Terms.
         </p>
       </section>

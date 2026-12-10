@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { cn } from "@/lib/tailwindUtils";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,34 +21,25 @@ export function LoginForm({
   redirectUrl?: string;
 }) {
   const initialState: LoginFormState = {};
-  const [state, formAction] = useActionState(login, initialState);
-  const [loading, setLoading] = useState(false);
+  const [state, formAction, loading] = useActionState(login, initialState);
 
   const { refreshUser } = useSupabaseAuthContext();
 
   useEffect(() => {
-    if (state.formError || state.fieldErrors) {
-      setLoading(false);
-    }
-    
     if (state?.success) {
       // Refresh user data first
-      // whenever the action state changes, stop the loading spinner
-      // this covers success and error cases (server returned)
       refreshUser().then(() => {
         // Then redirect after a brief moment to ensure state has updated
         setTimeout(() => {
           window.location.href = state.values?.redirectUrl as string;
         }, 100);
       });
-      setLoading(false);
     }
-  }, [state?.success, state?.formError, state.fieldErrors, state?.values?.redirectUrl, refreshUser]);
+  }, [state?.success, state?.values?.redirectUrl, refreshUser]);
 
   return (
     <form
       action={formAction}
-      onSubmit={() => setLoading(true)}
       className={cn("flex flex-col gap-6", className)}
       {...props}
     >

@@ -148,12 +148,17 @@ function sendValidationProblem(response: Response, instance: string, detail: str
 }
 
 const invalidJsonHandler: ErrorRequestHandler = (error, request, response, next) => {
-  if (error?.type !== "entity.parse.failed") {
+  if (bodyParserErrorType(error) !== "entity.parse.failed") {
     next(error);
     return;
   }
   sendValidationProblem(response, request.path, "Request body must be valid JSON.");
 };
+
+// body-parser marks its errors with a type, e.g. "entity.parse.failed" for malformed JSON.
+function bodyParserErrorType(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "type" in error ? error.type : undefined;
+}
 
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
   logger.error({ err: error, method: request.method, path: request.path }, "Request failed");

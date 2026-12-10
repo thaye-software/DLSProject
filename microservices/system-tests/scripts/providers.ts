@@ -72,7 +72,7 @@ function isServiceRoleKey(key: string): boolean {
   const payload = key.split(".")[1];
   if (!payload) return false;
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString()).role === "service_role";
+    return (JSON.parse(Buffer.from(payload, "base64url").toString()) as { role?: unknown }).role === "service_role";
   } catch {
     return false;
   }
