@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    env: { TZ: "UTC" },
+    env: { TZ: "UTC", LOG_LEVEL: "silent" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],

@@ -1,6 +1,7 @@
 import { createTokenVerifier } from "./auth.js";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { logger } from "./logger.js";
 import { CachedUserDirectory, HttpUsersClient } from "./users.js";
 
 const config = loadConfig(process.env);
@@ -15,5 +16,5 @@ const users = new CachedUserDirectory(
 );
 
 createApp({ config, verifyToken, users }).listen(config.port, () => {
-  console.log(`gateway listening on :${config.port}, upstreams: ${Object.keys(config.upstreams).join(", ")}`);
+  logger.info({ port: config.port, upstreams: Object.keys(config.upstreams) }, "Gateway listening");
 });

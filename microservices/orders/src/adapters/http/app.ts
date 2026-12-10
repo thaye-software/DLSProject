@@ -18,6 +18,7 @@ import {
 import { sendProblem } from "./problem.js";
 import { notFoundHandler, securityHeaders } from "./http-security.js";
 import { requireServiceJwt } from "./service-auth.js";
+import { logger, requestLogger } from "../../logger.js";
 
 export type AppDependencies = {
   isBrokerConnected: () => boolean;
@@ -64,6 +65,7 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders);
+  app.use(requestLogger);
 
   app.get("/health", async (request, response) => {
     if (!isBrokerConnected()) {
@@ -127,7 +129,7 @@ export function createApp({
         deliveryAddress: toAddress(body.data.delivery_address),
       });
     } catch (error) {
-      console.error(`Failed to create order (Idempotency-Key ${idempotencyKey.data})`, error);
+      logger.error({ err: error, idempotencyKey: idempotencyKey.data }, "Failed to create order");
       sendProblem(response, {
         code: "upstream_unavailable",
         title: "Order could not be created",
@@ -316,7 +318,7 @@ const invalidJsonHandler: ErrorRequestHandler = (error, request, response, next)
 
 // Express 5 forwards rejected route promises here, e.g. when the database is down.
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
-  console.error(`${request.method} ${request.path} failed`, error);
+  logger.error({ err: error, method: request.method, path: request.path }, "Request failed");
   sendProblem(response, {
     code: "internal_error",
     title: "Internal error",

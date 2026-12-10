@@ -1,6 +1,7 @@
 import type { Database } from "./db/prisma.js";
 import { startPolling } from "./polling.js";
 import type { EventPublisher, StoredEvent } from "./rabbitmq/publisher.js";
+import { logger } from "../logger.js";
 
 export type OutboxRelayOptions = {
   database: Database;
@@ -38,7 +39,10 @@ export function startOutboxRelay({
           ORDER BY created_at, id
           LIMIT ${batchSize}
           FOR UPDATE SKIP LOCKED`;
-        for (const row of rows) await publisher.publish(row);
+        for (const row of rows) {
+          await publisher.publish(row);
+          logger.info({ eventId: row.id, eventType: row.type }, "Event published");
+        }
         if (rows.length) {
           await tx.outboxEvent.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { publishedAt: new Date() } });
         }

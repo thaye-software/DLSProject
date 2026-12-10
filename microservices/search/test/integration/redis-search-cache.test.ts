@@ -68,7 +68,6 @@ describe("redis search cache", () => {
 
 describe("redis search cache without Redis", () => {
   it("starts within a few seconds anyway, and then fails each call at once instead of queueing it", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const started = Date.now();
 
     const down = await connectToRedis("redis://127.0.0.1:1");

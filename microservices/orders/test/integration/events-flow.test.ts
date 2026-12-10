@@ -56,7 +56,6 @@ beforeAll(async () => {
   const userHandlers = createUserEventHandlers({ store: new PrismaUserDataStore(database), now: () => new Date(), newId: randomUUID });
   await assertConsumerTopology(broker.channel, { exchange: USER_EVENTS_EXCHANGE, queue: USER_EVENTS_QUEUE, routingKeys: Object.keys(userHandlers) });
   userConsumer = await startConsumer(broker.channel, { queue: USER_EVENTS_QUEUE, handlers: userHandlers, retryDelaysMs: [10, 10] });
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
 });
 
 afterAll(async () => {
@@ -158,7 +157,6 @@ describe("payment.events → Orders → order.events", () => {
   });
 
   it("dead-letters a payment event for an order Orders doesn't know", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     publishPaymentEvent("payment_complete", paymentComplete(randomUUID()));
 

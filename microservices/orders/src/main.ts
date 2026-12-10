@@ -21,6 +21,7 @@ import { expireDueOrders } from "./application/expire-orders.js";
 import { getPaymentDetails } from "./application/get-payment-details.js";
 import { getOrder, listOrders } from "./application/read-orders.js";
 import { loadConfig } from "./config.js";
+import { logger } from "./logger.js";
 
 const config = loadConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -28,9 +29,7 @@ const broker = await connectToBroker(config.rabbitmqUrl);
 
 // Reconnecting is left to the container runtime: compose restarts the service when it exits.
 broker.onUnexpectedClose((error) => {
-  console.error(
-    error ? `RabbitMQ connection lost, exiting: ${error.message}` : "RabbitMQ closed the connection, exiting",
-  );
+  logger.fatal({ err: error }, "RabbitMQ connection lost, exiting");
   process.exit(1);
 });
 
@@ -48,7 +47,7 @@ const expirySweeper = startPolling(
   "Expiry sweeper",
   async () => {
     const expired = await expireDueOrders({ store: expiryStore, now, newId: randomUUID });
-    if (expired) console.log(`Expired ${expired} unpaid order(s)`);
+    if (expired) logger.info({ expired }, "Expired unpaid orders");
   },
   EXPIRY_SWEEP_INTERVAL_MS,
 );
@@ -81,7 +80,7 @@ const app = createApp({
   internalJwtSecret: config.internalJwtSecret,
 });
 const server = app.listen(config.port, () => {
-  console.log(`orders listening on port ${config.port}`);
+  logger.info({ port: config.port }, "Orders listening");
 });
 
 async function shutdown(): Promise<void> {

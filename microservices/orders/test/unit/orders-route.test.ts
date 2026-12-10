@@ -93,7 +93,6 @@ describe("POST /orders", () => {
   });
 
   it("answers 502 when Catalog or the database fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const { response, json } = await postOrder({ result: new Error("catalog down") });
 

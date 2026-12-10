@@ -10,6 +10,7 @@ import {
 import { AVAILABILITIES } from "../../domain/listing.js";
 import { toListing, type ProductSnapshot } from "../../domain/snapshot.js";
 import { handleEvent, type EventHandler } from "./consumer.js";
+import { logger } from "../../logger.js";
 
 export const CATALOG_EVENTS_EXCHANGE = "catalog.events";
 export const CATALOG_EVENTS_QUEUE = "search.catalog.events";
@@ -52,7 +53,7 @@ export const brandUpdatedSchema = z.object({ brand: brandSchema, version: z.numb
 
 function log(type: string, eventId: string, outcome: Outcome): void {
   const text = outcome.kind === "duplicate" ? "already handled, skipped" : outcome.note;
-  console.log(`${type} ${eventId}: ${text}`);
+  logger.info({ eventType: type, eventId, outcome: text }, `${type}: ${text}`);
 }
 
 export function createCatalogEventHandlers(dependencies: CatalogEventDependencies): Record<string, EventHandler> {

@@ -2,6 +2,7 @@ import { createClient, isAuthApiError, type SupabaseClient } from "@supabase/sup
 import type { AvatarStorage } from "../../application/ports/avatar-storage.js";
 import type { IdentityProvider } from "../../application/ports/identity-provider.js";
 import { AVATAR_TYPES, avatarPath, type AvatarType } from "../../domain/avatar.js";
+import { logger } from "../../logger.js";
 
 export type SupabaseOptions = { url: string; serviceRoleKey: string; avatarBucket: string };
 
@@ -40,7 +41,7 @@ export class SupabaseAvatarStorage implements AvatarStorage {
     // A PNG replacing a JPEG (or the other way round) would otherwise leave the old file behind.
     const others = AVATAR_TYPES.filter((other) => other.extension !== type.extension).map((other) => avatarPath(userId, other));
     const { error: removeError } = await storage.remove(others);
-    if (removeError) console.warn(`Could not remove the previous avatar of user ${userId}`, removeError);
+    if (removeError) logger.warn({ err: removeError, userId }, "Could not remove the previous avatar");
 
     return storage.getPublicUrl(path).data.publicUrl;
   }
@@ -55,11 +56,11 @@ export class SupabaseAvatarStorage implements AvatarStorage {
 // IDENTITY_PROVIDER=fake: for the CI security scan and local runs without a Supabase project.
 export class FakeIdentityProvider implements IdentityProvider {
   async setDisplayName(userId: string, displayName: string): Promise<void> {
-    console.log(`[fake identity] display_name of ${userId} is now ${displayName}`);
+    logger.info({ userId, displayName }, "Fake identity: display_name changed");
   }
 
   async deleteUser(userId: string): Promise<void> {
-    console.log(`[fake identity] deleted Supabase user ${userId}`);
+    logger.info({ userId }, "Fake identity: Supabase user deleted");
   }
 }
 

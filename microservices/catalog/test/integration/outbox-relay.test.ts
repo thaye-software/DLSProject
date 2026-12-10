@@ -50,7 +50,6 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
   await database.outboxEvent.deleteMany();
   broker = await connectToBroker(rabbit.getAmqpUrl());
   publisher = await createEventPublisher(broker.channel);

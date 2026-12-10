@@ -7,6 +7,7 @@ import {
 } from "../../application/handle-payment-events.js";
 import type { ApplyResult } from "../../application/ports/order-event-store.js";
 import { handleEvent, type EventHandler } from "./consumer.js";
+import { logger } from "../../logger.js";
 
 export const PAYMENT_EVENTS_EXCHANGE = "payment.events";
 export const PAYMENT_EVENTS_QUEUE = "orders.payment.events";
@@ -38,7 +39,7 @@ export const paymentRefundedSchema = z.object({
 
 function logged(type: string, eventId: string, orderId: string, result: ApplyResult): void {
   const outcome = result.kind === "duplicate" ? "already handled, skipped" : result.note;
-  console.log(`${type} ${eventId}: order ${orderId} ${outcome}`);
+  logger.info({ eventType: type, eventId, orderId, outcome }, `${type}: order ${outcome}`);
 }
 
 export function createPaymentEventHandlers(dependencies: PaymentEventDependencies): Record<string, EventHandler> {

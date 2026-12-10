@@ -63,7 +63,6 @@ describe("GET /orders/{order_id}", () => {
   });
 
   it("answers 500 problem+json when the database fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const { response, json } = await get(`/orders/${ORDER_ID}`, customer, {
       getOrder: async () => {

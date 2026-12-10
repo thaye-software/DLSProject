@@ -2,6 +2,7 @@ import type { Availability, Brand, Listing } from "../domain/listing.js";
 import type { Inbox } from "./ports/inbox.js";
 import type { ListingStore } from "./ports/listing-store.js";
 import type { SearchCache } from "./ports/search-cache.js";
+import { logger } from "../logger.js";
 
 export type CatalogEventDependencies = {
   store: ListingStore;
@@ -25,7 +26,7 @@ async function once(
   const { outcome, note } = await change();
   if (outcome === "written") {
     // A cache failure must not fail the event; results expire on their own through the TTL.
-    await cache.bump().catch((error) => console.error("Could not invalidate the search cache", error));
+    await cache.bump().catch((error) => logger.error({ err: error }, "Could not invalidate the search cache"));
   }
   await inbox.record(eventId, type);
   return { kind: outcome === "written" ? "applied" : outcome, note };

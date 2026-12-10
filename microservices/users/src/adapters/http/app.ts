@@ -20,6 +20,7 @@ import {
   usernameQuerySchema,
 } from "./user-json.js";
 import { requireWebhookSecret } from "./webhook-auth.js";
+import { logger, requestLogger } from "../../logger.js";
 
 export type AppDependencies = {
   isBrokerConnected: () => boolean;
@@ -73,6 +74,7 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders);
+  app.use(requestLogger);
 
   app.get("/health", async (request, response) => {
     if (!isBrokerConnected()) {
@@ -260,7 +262,7 @@ export function createApp({
           sendUserNotFound(response, instance);
           return;
         case "email_taken":
-          console.error(`Supabase confirmed an email for user ${record.id} that another user already has`);
+          logger.error({ userId: record.id }, "Supabase confirmed an email that another user already has");
           sendProblem(response, {
             code: "email_taken",
             title: "Email taken",
@@ -341,7 +343,7 @@ const bodyErrorHandler: ErrorRequestHandler = (error, request, response, next) =
 
 // Express 5 forwards rejected route promises here, e.g. when the database is down.
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
-  console.error(`${request.method} ${request.path} failed`, error);
+  logger.error({ err: error, method: request.method, path: request.path }, "Request failed");
   sendProblem(response, {
     code: "internal_error",
     title: "Internal error",

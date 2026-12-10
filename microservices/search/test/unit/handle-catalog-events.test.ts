@@ -94,7 +94,6 @@ describe("every catalog event", () => {
   it("still handles the event when the cache can't be invalidated", async () => {
     const d = dependencies();
     d.cache.bump.mockRejectedValue(new Error("redis down"));
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(onProductSnapshot(EVENT_ID, "product_created", listing(), d.all)).resolves.toMatchObject({ kind: "applied" });
     expect(d.inbox.record).toHaveBeenCalled();

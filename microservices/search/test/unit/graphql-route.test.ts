@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDependencies } from "../../src/adapters/http/app.js";
 import { SEARCH_SDL } from "../../src/adapters/http/graphql.js";
+import { logger } from "../../src/logger.js";
 import { contractSchema } from "../support/contract.js";
 import { serve } from "../support/serve.js";
 import { listing } from "../fixtures/products.js";
@@ -138,7 +139,7 @@ describe("POST /search/graphql", () => {
   });
 
   it("answers 500 and hides a MongoDB failure behind internal_error", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const log = vi.spyOn(logger, "error");
 
     const { response, json } = await searchWith("", {
       search: async () => {

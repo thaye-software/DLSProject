@@ -3,6 +3,7 @@ import type { SearchQuery, SearchResult } from "../../domain/listing.js";
 import { sendProblem } from "./problem.js";
 import { notFoundHandler, securityHeaders } from "./http-security.js";
 import { executeSearchGraphql } from "./graphql.js";
+import { logger, requestLogger } from "../../logger.js";
 
 export type AppDependencies = {
   isBrokerConnected: () => boolean;
@@ -14,6 +15,7 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders);
+  app.use(requestLogger);
 
   // Redis is not checked: without it searches still work, just uncached.
   app.get("/health", async (request, response) => {
@@ -82,7 +84,7 @@ const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _
     sendProblem(response, { code: "bad_request", title: "Invalid request", status: error.status, detail: error.message, instance: request.path });
     return;
   }
-  console.error(`${request.method} ${request.path} failed`, error);
+  logger.error({ err: error, method: request.method, path: request.path }, "Request failed");
   sendProblem(response, {
     code: "internal_error",
     title: "Internal error",

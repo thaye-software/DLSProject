@@ -286,7 +286,6 @@ describe("PUT /users/me/avatar", () => {
 
 describe("unexpected errors", () => {
   it("answers 500 problem+json when a dependency throws", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const baseUrl = await serve({
       getProfile: async () => {
         throw new Error("database down");

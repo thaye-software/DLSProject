@@ -41,20 +41,17 @@ describe("HttpUsersClient", () => {
     { name: "a body outside the contract", answer: { status: 200, body: { user_id: USER_ID, role: "seller", deleted: false } } },
     { name: "another user's record", answer: { status: 200, body: { user_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7", role: "admin", deleted: false } } },
   ])("answers unavailable for $name", async ({ answer }) => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     users.answer(USER_ID, answer);
 
     expect(await client().lookup(USER_ID)).toEqual({ kind: "unavailable" });
   });
 
   it("answers unavailable when its token is rejected (secrets differ)", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(await client("a-different-secret-of-32-characters!!").lookup(USER_ID)).toEqual({ kind: "unavailable" });
   });
 
   it("answers unavailable when Users is down", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const down = new HttpUsersClient({ baseUrl: "http://127.0.0.1:9", jwtSecret: INTERNAL_JWT_SECRET });
 
     expect(await down.lookup(USER_ID)).toEqual({ kind: "unavailable" });

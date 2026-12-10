@@ -4,6 +4,7 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 import { decideAccess, type Access } from "./access.js";
 import { InvalidTokenError, type VerifyToken } from "./auth.js";
 import type { Config, ServiceName } from "./config.js";
+import { logger } from "./logger.js";
 import { sendProblem, type Problem } from "./problem.js";
 import { matchRoute } from "./routes.js";
 import type { UserDirectory } from "./users.js";
@@ -59,6 +60,29 @@ export function createApp({ config, verifyToken, users }: AppDependencies): expr
       },
     }) as express.RequestHandler;
   }
+
+  // One line per request once it is answered: info, or warn/error for a 4xx/5xx. The trace id is the one
+  // forwarded to the service in traceparent, so its own log lines can be found by it.
+  app.use((req, res, next) => {
+    if (req.path === "/health" || req.method === "OPTIONS") return next();
+    const startedAt = performance.now();
+    res.on("finish", () => {
+      const level = res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
+      logger[level](
+        {
+          method: req.method,
+          url: req.originalUrl,
+          service: matchRoute(req.path)?.service,
+          userId: req.headers["x-user-id"],
+          traceId: /^00-([0-9a-f]{32})-/.exec(String(req.headers.traceparent ?? ""))?.[1],
+          statusCode: res.statusCode,
+          durationMs: Math.round(performance.now() - startedAt),
+        },
+        "Request completed",
+      );
+    });
+    next();
+  });
 
   app.use((req, res, next) => {
     // Identity is only ever set by this gateway after verifying a token.

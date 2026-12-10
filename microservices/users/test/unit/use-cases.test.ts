@@ -63,7 +63,6 @@ describe("updateProfile", () => {
   });
 
   it("still succeeds when Supabase is down", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const identity = fakeIdentity({ setDisplayName: vi.fn().mockRejectedValue(new Error("supabase down")) });
     const users = fakeStore({ updateProfile: async () => ({ kind: "updated", user: aUser({ username: "lars.k" }) }) });
 
@@ -147,7 +146,6 @@ describe("purgeDeletedAccounts", () => {
   });
 
   it("leaves a failing user for the next run and carries on with the others", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const markAuthDeleted = vi.fn(async () => undefined);
     const identity = fakeIdentity({
       deleteUser: vi.fn(async (userId: string) => {

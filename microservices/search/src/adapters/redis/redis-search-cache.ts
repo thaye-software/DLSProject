@@ -1,6 +1,7 @@
 import { createClient } from "redis";
 import type { SearchCache } from "../../application/ports/search-cache.js";
 import type { Listing, SearchResult } from "../../domain/listing.js";
+import { logger } from "../../logger.js";
 
 // A safety net behind the generation counter: results a bump didn't invalidate (a lost bump) still expire.
 const RESULT_TTL_SECONDS = 60;
@@ -18,10 +19,10 @@ export async function connectToRedis(url: string): Promise<RedisCache> {
     socket: { reconnectStrategy: (retries) => Math.min(retries * 200, 5000), connectTimeout: 2000 },
   });
   // node-redis throws on an 'error' event nobody listens for; connection trouble is logged, not fatal.
-  client.on("error", (error) => console.error("Redis error", error.message));
+  client.on("error", (error) => logger.error({ err: error }, "Redis error"));
   // With a reconnect strategy connect() never fails, it keeps trying; waiting for it would hold up the whole service
   // while Redis is down. Wait a moment, then start without a cache; it takes over by itself once Redis answers.
-  const connecting = client.connect().catch((error) => console.error("Redis connection failed", error.message));
+  const connecting = client.connect().catch((error) => logger.error({ err: error }, "Redis connection failed"));
   await Promise.race([connecting, new Promise((resolve) => setTimeout(resolve, START_WAIT_MS))]);
 
   return {

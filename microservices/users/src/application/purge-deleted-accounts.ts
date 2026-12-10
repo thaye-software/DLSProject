@@ -1,6 +1,7 @@
 import type { AvatarStorage } from "./ports/avatar-storage.js";
 import type { IdentityProvider } from "./ports/identity-provider.js";
 import type { UserStore } from "./ports/user-store.js";
+import { logger } from "../logger.js";
 
 export type PurgeDependencies = {
   users: UserStore;
@@ -24,7 +25,7 @@ export async function purgeDeletedAccounts({ users, identity, avatars, now, batc
       await users.markAuthDeleted(userId, now());
       purged += 1;
     } catch (error) {
-      console.error(`Could not remove the Supabase account of deleted user ${userId}, retrying later`, error);
+      logger.error({ err: error, userId }, "Could not remove the Supabase account of a deleted user, retrying later");
     }
   }
   return purged;

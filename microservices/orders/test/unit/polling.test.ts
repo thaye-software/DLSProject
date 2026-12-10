@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPolling } from "../../src/adapters/polling.js";
+import { logger } from "../../src/logger.js";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -44,13 +45,13 @@ describe("startPolling", () => {
   });
 
   it("logs a failed run and tries again next interval", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = vi.spyOn(logger, "error");
     const task = vi.fn().mockRejectedValueOnce(new Error("database down")).mockResolvedValue(undefined);
 
     const poller = startPolling("Expiry sweeper", task, 1000);
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(error).toHaveBeenCalledWith(expect.stringContaining("Expiry sweeper failed"), expect.any(Error));
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ err: expect.any(Error), task: "Expiry sweeper" }), "Expiry sweeper failed");
     expect(task).toHaveBeenCalledTimes(2);
     await poller.stop();
   });

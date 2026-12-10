@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { onUserDeleted, type UserDeletedDependencies } from "../../application/anonymise-user.js";
 import { handleEvent, type EventHandler } from "./consumer.js";
+import { logger } from "../../logger.js";
 
 export const USER_EVENTS_EXCHANGE = "user.events";
 export const USER_EVENTS_QUEUE = "orders.user.events";
@@ -12,7 +13,7 @@ export function createUserEventHandlers(dependencies: UserDeletedDependencies): 
     user_deleted: handleEvent(userDeletedSchema, async ({ user_id }, event) => {
       const result = await onUserDeleted(user_id, event.id, dependencies);
       const outcome = result.kind === "duplicate" ? "already handled, skipped" : `anonymised ${result.orders} order(s), cancelled ${result.cancelled} unpaid`;
-      console.log(`${event.type} ${event.id}: user ${user_id} ${outcome}`);
+      logger.info({ userId: user_id, outcome }, `${event.type}: ${outcome}`);
     }),
   };
 }

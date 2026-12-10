@@ -2,6 +2,7 @@ import { RESERVATION_TTL_MS, type Address, type ItemQuantity, type Order, type O
 import { uuidV5 } from "../domain/uuid-v5.js";
 import type { CatalogClient } from "./ports/catalog-client.js";
 import type { OrderRepository } from "./ports/order-repository.js";
+import { logger } from "../logger.js";
 
 // Never change: order ids derived from it must stay the same for retried requests.
 const ORDER_ID_NAMESPACE = "3c9a7a52-6f1e-4b8e-9d0a-2f6c1b5e8a47";
@@ -71,7 +72,7 @@ export async function createOrder(
   } catch (error) {
     // The stock is held but no order will point at it; hand it back now instead of waiting for Catalog's timeout.
     await catalog.release(id).catch((releaseError) => {
-      console.error(`Could not release the reservation for order ${id}`, releaseError);
+      logger.error({ err: releaseError, orderId: id }, "Could not release the reservation");
     });
     throw error;
   }

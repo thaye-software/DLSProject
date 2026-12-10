@@ -1,3 +1,5 @@
+import { logger } from "../logger.js";
+
 export type Poller = {
   stop: () => Promise<void>;
 };
@@ -11,7 +13,7 @@ export function startPolling(name: string, task: () => Promise<unknown>, interva
 
   const tick = () => {
     running = task()
-      .catch((error) => console.error(`${name} failed, retrying in ${intervalMs} ms`, error))
+      .catch((error) => logger.error({ err: error, task: name, retryInMs: intervalMs }, `${name} failed`))
       .finally(() => {
         if (!stopped) timer = setTimeout(tick, intervalMs);
       });

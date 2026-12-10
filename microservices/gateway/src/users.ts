@@ -1,5 +1,6 @@
 import { SignJWT } from "jose";
 import { z } from "zod";
+import { logger } from "./logger.js";
 
 export type Role = "customer" | "admin";
 
@@ -51,18 +52,18 @@ export class HttpUsersClient implements UserDirectory {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      console.error(`Users did not answer the role lookup for ${userId}`, error);
+      logger.error({ err: error, userId }, "Users did not answer the role lookup");
       return { kind: "unavailable" };
     }
 
     if (response.status === 404) return { kind: "no_profile" };
     if (response.status !== 200) {
-      console.error(`Users answered ${response.status} to the role lookup for ${userId}`);
+      logger.error({ userId, statusCode: response.status }, "Users answered the role lookup with an error");
       return { kind: "unavailable" };
     }
     const body = internalUserSchema.safeParse(await response.json().catch(() => null));
     if (!body.success || body.data.user_id !== userId) {
-      console.error(`Users answered the role lookup for ${userId} with a body outside the contract`);
+      logger.error({ userId }, "Users answered the role lookup with a body outside the contract");
       return { kind: "unavailable" };
     }
     return { kind: "found", user: { role: body.data.role, deleted: body.data.deleted } };

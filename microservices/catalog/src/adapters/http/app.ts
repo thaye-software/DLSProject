@@ -7,6 +7,7 @@ import { reservationJson } from "./reservation-json.js";
 import { sendProblem } from "./problem.js";
 import { notFoundHandler, securityHeaders } from "./http-security.js";
 import { requireServiceJwt } from "./service-auth.js";
+import { logger, requestLogger } from "../../logger.js";
 
 const productIdSchema = z.uuid();
 const idempotencyKeySchema = z.uuid();
@@ -46,6 +47,7 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders);
+  app.use(requestLogger);
   const ordersOnly = requireServiceJwt({ secret: internalJwtSecret, audience: CATALOG_AUDIENCE, issuers: [ORDERS_ISSUER] });
 
   app.get("/health", async (request, response) => {
@@ -154,7 +156,7 @@ const invalidJsonHandler: ErrorRequestHandler = (error, request, response, next)
 };
 
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
-  console.error(`${request.method} ${request.path} failed`, error);
+  logger.error({ err: error, method: request.method, path: request.path }, "Request failed");
   sendProblem(response, {
     code: "internal_error",
     title: "Internal error",

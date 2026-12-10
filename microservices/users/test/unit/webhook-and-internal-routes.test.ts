@@ -62,7 +62,6 @@ describe("POST /webhooks/supabase/email-confirmed", () => {
   it("answers 404 for an unknown user and 409 for an email another user has", async () => {
     const results = ["not_found", "email_taken"] as const;
     let call = 0;
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const baseUrl = await serve({ syncConfirmedEmail: async () => results[call++]! });
 
     expect((await post(baseUrl, confirmedChange)).status).toBe(404);

@@ -124,7 +124,6 @@ describe("createOrder", () => {
     catalog.release.mockRejectedValue(new Error("catalog down"));
     const orders = inMemoryOrders();
     orders.insert.mockRejectedValue(new Error("database down"));
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(createOrder(createOrderRequest, dependencies(catalog, orders))).rejects.toThrow("database down");
   });

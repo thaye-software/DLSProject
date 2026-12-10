@@ -45,7 +45,6 @@ beforeAll(async () => {
   const handlers = createCatalogEventHandlers({ store, inbox, cache });
   await assertConsumerTopology(broker.channel, { exchange: CATALOG_EVENTS_EXCHANGE, queue: CATALOG_EVENTS_QUEUE, routingKeys: Object.keys(handlers) });
   consumer = await startConsumer(broker.channel, { queue: CATALOG_EVENTS_QUEUE, handlers, retryDelaysMs: [10, 10] });
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
 });
 
 afterAll(async () => {
@@ -183,7 +182,6 @@ describe("catalog.events → Search", () => {
   });
 
   it("dead-letters an event whose data doesn't match its type", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     publish("product_created", created(OTHER_PRODUCT_ID, 1, { price: { amount_minor: 1, currency: "EUR" } }));
 

@@ -10,6 +10,7 @@ import {
 } from "graphql";
 import type { Listing, SearchQuery, SearchResult } from "../../domain/listing.js";
 import { searchQuerySchema } from "./search-query.js";
+import { logger } from "../../logger.js";
 
 // Kept equal to docs/contracts/search.graphql by test/unit/graphql-route.test.ts.
 export const SEARCH_SDL = `"""
@@ -143,6 +144,6 @@ export async function executeSearchGraphql(
 // A resolver failure that is not ours (MongoDB down, a bug) is logged and hidden from the client.
 function maskUnexpected(error: GraphQLError): GraphQLError {
   if (!error.originalError || error.originalError instanceof GraphQLError) return error;
-  console.error("GraphQL search failed", error.originalError);
+  logger.error({ err: error.originalError }, "GraphQL search failed");
   return new GraphQLError("The request could not be completed.", { path: error.path, extensions: { code: "internal_error" } });
 }

@@ -68,7 +68,6 @@ describe("searchListings", () => {
     { name: "generation() fails", overrides: { generation: vi.fn(async () => Promise.reject(new Error("redis down"))) } },
     { name: "get() fails", overrides: { get: vi.fn(async () => Promise.reject(new Error("redis down"))) } },
   ])("falls back to MongoDB when $name", async ({ overrides }) => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { store, cache } = setup(overrides);
 
     await expect(searchListings(query, { store, cache })).resolves.toEqual(result);
@@ -76,7 +75,6 @@ describe("searchListings", () => {
   });
 
   it("still answers when the result can't be cached", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { store, cache } = setup({ set: vi.fn(async () => Promise.reject(new Error("redis down"))) });
 
     await expect(searchListings(query, { store, cache })).resolves.toEqual(result);

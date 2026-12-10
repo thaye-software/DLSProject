@@ -1,6 +1,7 @@
 import type { SearchQuery, SearchResult } from "../domain/listing.js";
 import type { ListingStore } from "./ports/listing-store.js";
 import type { SearchCache } from "./ports/search-cache.js";
+import { logger } from "../logger.js";
 
 export type SearchDependencies = {
   store: Pick<ListingStore, "search">;
@@ -23,11 +24,11 @@ export async function searchListings(query: SearchQuery, { store, cache }: Searc
     const cached = await cache.get(key);
     if (cached) return cached;
   } catch (error) {
-    console.error("Search cache unavailable, reading MongoDB", error);
+    logger.error({ err: error }, "Search cache unavailable, reading MongoDB");
     return store.search(query);
   }
 
   const result = await store.search(query);
-  await cache.set(key, result).catch((error) => console.error("Could not cache a search result", error));
+  await cache.set(key, result).catch((error) => logger.error({ err: error }, "Could not cache a search result"));
   return result;
 }

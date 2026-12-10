@@ -74,7 +74,6 @@ describe("outbox relay", () => {
   });
 
   it("leaves the row pending when the broker rejects the confirm", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const row = pendingRow();
     const publisher: EventPublisher = {
       publish: async () => {

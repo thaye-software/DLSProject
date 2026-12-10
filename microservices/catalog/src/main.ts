@@ -14,6 +14,7 @@ import { startReservationSafetyNet } from "./adapters/safety-net.js";
 import { releaseReservation } from "./application/release-reservation.js";
 import { reserveStock } from "./application/reserve-stock.js";
 import { loadConfig } from "./config.js";
+import { logger } from "./logger.js";
 
 const config = loadConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -21,7 +22,7 @@ const broker = await connectToBroker(config.rabbitmqUrl);
 
 // Reconnecting is left to the container runtime: compose restarts the service when it exits.
 broker.onUnexpectedClose((error) => {
-  console.error(error ? `RabbitMQ connection lost, exiting: ${error.message}` : "RabbitMQ closed the connection, exiting");
+  logger.fatal({ err: error }, "RabbitMQ connection lost, exiting");
   process.exit(1);
 });
 
@@ -50,7 +51,7 @@ const app = createApp({
 });
 
 const server = app.listen(config.port, () => {
-  console.log(`catalog listening on port ${config.port}`);
+  logger.info({ port: config.port }, "Catalog listening");
 });
 
 async function shutdown(): Promise<void> {

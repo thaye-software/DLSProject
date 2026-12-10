@@ -21,6 +21,7 @@ import { syncConfirmedEmail } from "./application/sync-email.js";
 import { updateProfile } from "./application/update-profile.js";
 import { uploadAvatar } from "./application/upload-avatar.js";
 import { loadConfig } from "./config.js";
+import { logger } from "./logger.js";
 
 const config = loadConfig(process.env);
 const database = createDatabase(config.databaseUrl);
@@ -28,9 +29,7 @@ const broker = await connectToBroker(config.rabbitmqUrl);
 
 // Reconnecting is left to the container runtime: compose restarts the service when it exits.
 broker.onUnexpectedClose((error) => {
-  console.error(
-    error ? `RabbitMQ connection lost, exiting: ${error.message}` : "RabbitMQ closed the connection, exiting",
-  );
+  logger.fatal({ err: error }, "RabbitMQ connection lost, exiting");
   process.exit(1);
 });
 
@@ -41,7 +40,7 @@ if (config.identity.kind === "supabase") {
   identity = new SupabaseIdentityProvider(supabase);
   avatars = new SupabaseAvatarStorage(supabase, config.identity.avatarBucket);
 } else {
-  console.warn("IDENTITY_PROVIDER=fake: Supabase accounts and avatar files are not touched");
+  logger.warn("IDENTITY_PROVIDER=fake: Supabase accounts and avatar files are not touched");
   identity = new FakeIdentityProvider();
   avatars = new FakeAvatarStorage(`http://localhost:${config.port}`);
 }
@@ -57,7 +56,7 @@ const accountPurger = startPolling(
   "Account purger",
   async () => {
     const purged = await purgeDeletedAccounts({ users, identity, avatars, now });
-    if (purged) console.log(`Removed the Supabase account of ${purged} deleted user(s)`);
+    if (purged) logger.info({ purged }, "Removed the Supabase accounts of deleted users");
   },
   PURGE_INTERVAL_MS,
 );
@@ -79,7 +78,7 @@ const app = createApp({
   supabaseWebhookSecret: config.supabaseWebhookSecret,
 });
 const server = app.listen(config.port, () => {
-  console.log(`users listening on port ${config.port}`);
+  logger.info({ port: config.port }, "Users listening");
 });
 
 async function shutdown(): Promise<void> {
