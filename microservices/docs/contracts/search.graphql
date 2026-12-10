@@ -1,0 +1,68 @@
+"""
+Public, via API Gateway: POST /search/graphql. Served from Search's MongoDB read model (cached in Redis), which is
+eventually consistent with Catalog. Hidden products are never returned.
+"""
+type Query {
+  """
+  One page of listings, best match first. q matches name, brand name and reference, case-insensitive; empty or missing
+  returns every listing that matches the filters. Prices are DKK in øre, inclusive. Errors carry extensions.code
+  validation_error (bad arguments) or internal_error.
+  """
+  search(
+    q: String
+    "Brand slug"
+    brand: String
+    "Default [available]."
+    availability: [SearchableAvailability!]
+    minPrice: Float
+    maxPrice: Float
+    "Default 1."
+    page: Int
+    "1-100, default 20."
+    pageSize: Int
+  ): SearchResults!
+}
+
+enum SearchableAvailability {
+  available
+  reserved
+  sold
+}
+
+enum Availability {
+  available
+  reserved
+  sold
+  hidden
+}
+
+type SearchResults {
+  items: [ProductListing!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type ProductListing {
+  productId: ID!
+  name: String!
+  slug: String!
+  brandId: ID
+  brandName: String
+  brandSlug: String
+  model: String
+  reference: String
+  year: Int
+  sizeMm: Int
+  condition: Int
+  limited: Boolean
+  price: Money!
+  availability: Availability!
+  thumbnailUrl: String
+}
+
+type Money {
+  "Whole øre. Float because GraphQL's Int is 32-bit and stops at about 21 million øre."
+  amountMinor: Float!
+  currency: String!
+}

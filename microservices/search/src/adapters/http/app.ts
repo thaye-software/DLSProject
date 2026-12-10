@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import type { SearchQuery, SearchResult } from "../../domain/listing.js";
 import { sendProblem } from "./problem.js";
 import { notFoundHandler, securityHeaders } from "./http-security.js";
-import { searchQuerySchema, searchResultsJson } from "./search-json.js";
+import { executeSearchGraphql } from "./graphql.js";
 
 export type AppDependencies = {
   isBrokerConnected: () => boolean;
@@ -40,16 +40,33 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
     response.json({ status: "ok" });
   });
 
-  app.get("/search", async (request, response) => {
-    const query = searchQuerySchema.safeParse(request.query);
-    if (!query.success) {
-      const detail = query.error.issues
-        .map((issue) => (issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message))
-        .join("; ");
-      sendProblem(response, { code: "validation_error", title: "Invalid request", status: 422, detail, instance: request.path });
+  // Only application/json bodies are parsed, so a plain HTML form cannot post here.
+  app.post("/search/graphql", express.json({ limit: "16kb" }), async (request, response) => {
+    const body: unknown = request.body;
+    const { query, variables, operationName } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+    const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+    if (
+      typeof query !== "string" ||
+      (variables != null && !isObject(variables)) ||
+      (operationName != null && typeof operationName !== "string")
+    ) {
+      sendProblem(response, {
+        code: "bad_request",
+        title: "Invalid request",
+        status: 400,
+        detail: "Send a JSON body with a query string, and optional variables object and operationName string.",
+        instance: request.path,
+      });
       return;
     }
-    response.json(searchResultsJson(await search(query.data), query.data));
+    const result = await executeSearchGraphql(
+      { query, variables: (variables ?? undefined) as Record<string, unknown> | undefined, operationName: (operationName ?? undefined) as string | undefined },
+      { search },
+    );
+    // No data: the document never ran (syntax, unknown field, wrong argument type). A failure of ours stays a 500 so
+    // monitoring and the load test count it.
+    const failed = result.errors?.some((error) => error.extensions.code === "internal_error");
+    response.status(result.data === undefined ? 400 : failed ? 500 : 200).json(result);
   });
 
   app.use(notFoundHandler);
@@ -60,6 +77,11 @@ export function createApp({ isBrokerConnected, isDatabaseReachable, search }: Ap
 
 // Express 5 forwards rejected route promises here, e.g. when MongoDB is down.
 const unexpectedErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
+  // express.json() errors (malformed JSON, body too large) are the client's.
+  if (error?.expose && typeof error.status === "number" && error.status < 500) {
+    sendProblem(response, { code: "bad_request", title: "Invalid request", status: error.status, detail: error.message, instance: request.path });
+    return;
+  }
   console.error(`${request.method} ${request.path} failed`, error);
   sendProblem(response, {
     code: "internal_error",

@@ -2,13 +2,13 @@
 
 The product search index: a MongoDB read model built from `catalog.events`, with a Redis cache in front of it. Search never calls Catalog; every event carries the full state it needs.
 
-Contracts: `contract.md` (summary), `../docs/contracts/openapi.yaml` (`GET /search`) and `../docs/contracts/asyncapi.yaml`. Open questions: `../../DECISIONS.md`.
+Contracts: `contract.md` (summary), `../docs/contracts/search.graphql` (the GraphQL schema) and `../docs/contracts/asyncapi.yaml`. Open questions: `../../DECISIONS.md`.
 
 ## Interface
 
 | Direction | What | Notes |
 |---|---|---|
-| HTTP in | `GET /search` | Public via gateway. `q` (words, max 200 characters), `brand` (slug), `availability` (repeatable, default `available`, `hidden` is not allowed), `min_price` / `max_price` (øre, inclusive), `page`, `page_size` (1–100, default 20). `422` for an invalid query. |
+| HTTP in | `POST /search/graphql` | Public via gateway. GraphQL, one `search` query: `q` (words, max 200 characters), `brand` (slug), `availability` (list, default `[available]`, `hidden` is not allowed), `minPrice` / `maxPrice` (øre, inclusive), `page`, `pageSize` (1–100, default 20). JSON body `{ query, variables?, operationName? }`. An out-of-range argument answers `200` with `errors[].extensions.code` `validation_error`; a query that does not fit the schema answers `400`. |
 | HTTP in | `GET /health` | `200` when RabbitMQ and MongoDB are up. Redis is not checked: without it searches still work, uncached. |
 | RabbitMQ in | `product_created`, `product_updated`, `product_deleted`, `product_availability_changed`, `brand_updated` on `catalog.events` | Queue `search.catalog.events`, dead letters to `search.catalog.events.dlq`. A body that doesn't match its event type is dead-lettered at once, a handler that throws after 5 retries. |
 | Publishes | nothing | |

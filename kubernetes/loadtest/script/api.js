@@ -13,8 +13,35 @@ function jsonWhen(response, ...statuses) {
 
 // ---------- Search (public) ----------
 
+// GraphQL (docs/contracts/search.graphql), aliased back to the snake_case the callers read. Asks for every field, as the
+// frontend does, so the load matches the site's.
+const SEARCH_QUERY = `query ($q: String, $brand: String, $availability: [SearchableAvailability!], $minPrice: Float, $maxPrice: Float, $page: Int, $pageSize: Int) {
+  search(q: $q, brand: $brand, availability: $availability, minPrice: $minPrice, maxPrice: $maxPrice, page: $page, pageSize: $pageSize) {
+    items {
+      product_id: productId name slug brand_id: brandId brand_name: brandName brand_slug: brandSlug model reference year
+      size_mm: sizeMm condition limited price { amount_minor: amountMinor currency } availability thumbnail_url: thumbnailUrl
+    }
+    page
+    page_size: pageSize
+    total
+  }
+}`;
+
 export function search(query) {
-  return jsonWhen(send(null, { service: 'search', method: 'GET', route: '/search', path: '/search', query }), 200);
+  const variables = {
+    q: query.q,
+    brand: query.brand,
+    availability: query.availability,
+    minPrice: query.min_price,
+    maxPrice: query.max_price,
+    page: query.page,
+    pageSize: query.page_size,
+  };
+  const body = jsonWhen(
+    send(null, { service: 'search', method: 'POST', route: '/search/graphql', path: '/search/graphql', body: { query: SEARCH_QUERY, variables } }),
+    200,
+  );
+  return body && body.data && body.data.search ? body.data.search : null;
 }
 
 // ---------- Catalog (public) ----------

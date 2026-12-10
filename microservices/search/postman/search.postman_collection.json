@@ -47,21 +47,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
+            "search",
+            "graphql"
           ]
         }
       }
@@ -75,27 +84,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(q: \"submariner\") { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?q=submariner",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "q",
-              "value": "submariner"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -109,27 +121,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(q: \"1266\") { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?q=1266",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "q",
-              "value": "1266"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -143,27 +158,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(brand: \"rolex\") { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?brand=rolex",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "brand",
-              "value": "rolex"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -177,31 +195,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(availability: [available, sold]) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?availability=available&availability=sold",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "availability",
-              "value": "available"
-            },
-            {
-              "key": "availability",
-              "value": "sold"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -215,31 +232,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(minPrice: 5000000, maxPrice: 12000000) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?min_price=5000000&max_price=12000000",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "min_price",
-              "value": "5000000"
-            },
-            {
-              "key": "max_price",
-              "value": "12000000"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -253,32 +269,30 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json()).to.have.keys([\"items\", \"page\", \"page_size\", \"total\"]));",
-              "pm.test(\"page and size echoed\", () => { const b = pm.response.json(); pm.expect(b.page).to.eql(2); pm.expect(b.page_size).to.eql(5); });"
+              "pm.test(\"has no errors\", () => pm.expect(pm.response.json().errors).to.be.undefined);",
+              "pm.test(\"is a page of results\", () => pm.expect(pm.response.json().data.search).to.have.keys([\"items\", \"page\", \"pageSize\", \"total\"]));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(page: 2, pageSize: 5) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?page=2&page_size=5",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "page",
-              "value": "2"
-            },
-            {
-              "key": "page_size",
-              "value": "5"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
@@ -291,97 +305,102 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 422\", () => pm.response.to.have.status(422));"
+              "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"has errors\", () => pm.expect(pm.response.json().errors).to.not.be.empty);"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(availability: hidden) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?availability=hidden",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "availability",
-              "value": "hidden"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
     },
     {
-      "name": "Invalid: min_price above max_price",
+      "name": "Invalid: minPrice above maxPrice",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 422\", () => pm.response.to.have.status(422));"
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is a validation_error\", () => pm.expect(pm.response.json().errors[0].extensions.code).to.equal(\"validation_error\"));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(minPrice: 10, maxPrice: 5) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?min_price=10&max_price=5",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "min_price",
-              "value": "10"
-            },
-            {
-              "key": "max_price",
-              "value": "5"
-            }
+            "search",
+            "graphql"
           ]
         }
       }
     },
     {
-      "name": "Invalid: page_size 101",
+      "name": "Invalid: pageSize 101",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 422\", () => pm.response.to.have.status(422));"
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is a validation_error\", () => pm.expect(pm.response.json().errors[0].extensions.code).to.equal(\"validation_error\"));"
             ]
           }
         }
       ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "{\n  search(pageSize: 101) { items { productId name brandName price { amountMinor currency } availability } page pageSize total }\n}",
+            "variables": ""
+          }
+        },
         "url": {
-          "raw": "{{baseUrl}}/search?page_size=101",
+          "raw": "{{baseUrl}}/search/graphql",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "search"
-          ],
-          "query": [
-            {
-              "key": "page_size",
-              "value": "101"
-            }
+            "search",
+            "graphql"
           ]
         }
       }

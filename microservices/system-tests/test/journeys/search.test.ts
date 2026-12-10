@@ -42,10 +42,14 @@ async function listInSearch(watch: SeededProduct): Promise<void> {
 }
 
 async function searchFor(name: string, availability: string[]): Promise<{ product_id: string; availability: string }[]> {
-  const query = new URLSearchParams([["q", name], ...availability.map((value) => ["availability", value])]);
-  const response = await publicCall("GET", `/search?${query}`);
+  const response = await publicCall("POST", "/search/graphql", {
+    body: {
+      query: "query ($q: String, $availability: [SearchableAvailability!]) { search(q: $q, availability: $availability) { items { product_id: productId availability } } }",
+      variables: { q: name, availability },
+    },
+  });
   expect(response.status).toBe(200);
-  return response.body.items;
+  return response.body.data.search.items;
 }
 
 describe("search read model (Catalog → Search)", () => {
@@ -74,10 +78,10 @@ describe("search read model (Catalog → Search)", () => {
     });
   });
 
-  it("rejects hidden as a search filter with 422", async () => {
-    const response = await publicCall("GET", "/search?availability=hidden");
+  it("rejects hidden as a search filter", async () => {
+    const response = await publicCall("POST", "/search/graphql", { body: { query: "{ search(availability: hidden) { total } }" } });
 
-    expect(response.status).toBe(422);
-    expect(response.body.type).toBe("https://limitedwatches.dk/problems/validation_error");
+    expect(response.status).toBe(400);
+    expect(response.body.errors.length).toBeGreaterThan(0);
   });
 });

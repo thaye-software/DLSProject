@@ -25,6 +25,9 @@ Catalog's contract says the HTTP that creates, updates or deletes a product or b
 ### 6. Slug of a product that isn't a watch
 `ProductListing.slug` is required in `openapi.yaml`, but a slug only exists on `WatchDetails`, which is null for other products (straps and the like). Search currently slugifies the product name for those. Either Catalog sends a slug on `ProductSnapshot` itself, or `slug` becomes nullable in `ProductListing`.
 
+### 7. Search is GraphQL: update the architecture
+Search's public API is now GraphQL (`POST /search/graphql`, schema in `microservices/docs/contracts/search.graphql`) instead of `GET /search`. The gateway route is unchanged (prefix `/search`). The architecture still says the gateway speaks "HTTP/REST" to Search: `CLAUDE.md` and `microservices/docs/architecturev3.drawio` need the label changed once the team agrees.
+
 ## Cross-team
 
 ### 8. Auctions vs. normal sales
