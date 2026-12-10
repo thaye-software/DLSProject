@@ -121,16 +121,17 @@ Both are safe to run again. An existing watch keeps its stock and availability; 
 The keys stay out of git, because the repository is public. Copy `kubernetes-real-providers/providers.env.example` to `providers.env` in the same folder (gitignored), fill it in, then:
 
 ```powershell
-kubectl apply -k kubernetes-real-providers
+kubernetes\start.ps1 -RealProviders      # macOS: ./kubernetes/start.sh --real-providers
 ```
 
-Stripe can't call localhost, so its webhooks need the Stripe CLI running while you test. It prints the `whsec_...` that goes into `STRIPE_WEBHOOK_SECRET`; the secret stays the same between runs:
+Stripe can't call localhost, so its webhooks need the Stripe CLI ([install](https://docs.stripe.com/stripe-cli)) running while you test. The start script does that for you: it writes the `whsec_...` that `stripe listen` signs with into `STRIPE_WEBHOOK_SECRET` in `providers.env`, runs `kubectl apply -k kubernetes-real-providers`, waits for the gateway and payment, then forwards Stripe's webhooks with the key from `providers.env` (no `stripe login` needed) until Ctrl+C. The cluster keeps running after Ctrl+C; run the script again to resume forwarding. By hand it is:
 
 ```powershell
+kubectl apply -k kubernetes-real-providers
 stripe listen --api-key <STRIPE_SECRET_KEY> --forward-to localhost:30080/webhooks/stripe
 ```
 
-Without it a payment succeeds at Stripe, but the order stays RESERVED until it expires. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+Without the forwarding a payment succeeds at Stripe, but the order stays RESERVED until it expires. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 
 Supabase's email-confirmed webhook can't reach the cluster either. It only copies a changed email address into Users, so the cluster works without it.
 
