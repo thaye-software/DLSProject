@@ -1,6 +1,7 @@
 # Layered over ../docker-compose.yml. `environment` wins over each service's env_file, so the stack always
-# runs against Stripe in test mode, Resend and Supabase with the keys given to `npm run stack:up` (from .env
-# locally, repository secrets in CI), even on a machine whose .env files hold other values.
+# runs against Stripe in test mode and Supabase with the keys given to `npm run stack:up` (from .env locally,
+# repository secrets in CI), even on a machine whose .env files hold other values. Notif uses its fake mailer:
+# Resend's free plan allows 100 emails a day, and every service pipeline runs these tests.
 # scripts/stack-up.ts refuses to start the stack when a key is missing or the Stripe key is not a test key.
 x-internal-jwt-secret: &internal-jwt-secret system-tests-only-secret-0123456789abcdef
 
@@ -23,9 +24,7 @@ services:
 
   notif:
     environment:
-      MAILER: resend
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      MAILER: fake
 
   messaging:
     environment:
