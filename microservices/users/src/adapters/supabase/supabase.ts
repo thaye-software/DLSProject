@@ -8,7 +8,7 @@ export type SupabaseOptions = { url: string; serviceRoleKey: string; avatarBucke
 
 // The service-role key bypasses row-level security, so it lives only here, never in the frontend.
 export function createSupabaseAdmin({ url, serviceRoleKey }: SupabaseOptions): SupabaseClient {
-  return createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } }) as SupabaseClient;
 }
 
 export class SupabaseIdentityProvider implements IdentityProvider {

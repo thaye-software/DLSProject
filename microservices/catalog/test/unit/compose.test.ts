@@ -15,10 +15,10 @@ describe("docker-compose stack", () => {
 
   it("publishes catalog-db on host port 5434 and catalog on 3002", () => {
     expect(catalogCompose).toMatch(/catalog-db:[\s\S]*?"5434:5432"/);
-    expect(catalogCompose).toMatch(/\n  catalog:[\s\S]*?"3002:3002"/);
+    expect(catalogCompose).toMatch(/\n {2}catalog:[\s\S]*?"3002:3002"/);
   });
 
   it("points Orders at Catalog on the compose network", () => {
-    expect(ordersCompose).toMatch(/\n  orders:[\s\S]*?CATALOG_URL: http:\/\/catalog:3002/);
+    expect(ordersCompose).toMatch(/\n {2}orders:[\s\S]*?CATALOG_URL: http:\/\/catalog:3002/);
   });
 });

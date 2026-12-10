@@ -2,7 +2,7 @@
 # cross-service journeys in microservices/system-tests against it: checkout, cancellation, fulfilment,
 # account deletion, search and messaging, each with its failure paths.
 #
-# execute-tests.yml calls it for every service pipeline, after typecheck + build and next to the unit and
+# execute-tests.yml calls it for every service pipeline, after typecheck + lint + build and next to the unit and
 # integration tests. It also runs on its own when only the system tests change, since no service pipeline
 # watches those paths.
 name: system-tests
@@ -68,6 +68,9 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
 
       # Every image builds in parallel (two npm ci each), so one dropped registry connection
       # (npm ECONNRESET) cancels the whole build. Finished layers stay cached, so a retry only

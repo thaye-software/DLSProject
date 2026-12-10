@@ -42,9 +42,9 @@ describe("renderOrderConfirmation", () => {
   it("shows subtotal, shipping and total in kroner", () => {
     const { html } = renderOrderConfirmation(order());
 
-    expect(html).toMatch(/>Subtotal<\/td>\s*<td[^>]*>115\.000,00 kr\.<\/td>/);
-    expect(html).toMatch(/>Shipping<\/td>\s*<td[^>]*>300,00 kr\.<\/td>/);
-    expect(html).toMatch(/>Total<\/td>\s*<td[^>]*>115\.300,00 kr\.<\/td>/);
+    expect(html).toMatch(/>Subtotal<\/td>\s*<td[^>]*>115\.000,00\u00a0kr\.<\/td>/);
+    expect(html).toMatch(/>Shipping<\/td>\s*<td[^>]*>300,00\u00a0kr\.<\/td>/);
+    expect(html).toMatch(/>Total<\/td>\s*<td[^>]*>115\.300,00\u00a0kr\.<\/td>/);
   });
 
   it.each([

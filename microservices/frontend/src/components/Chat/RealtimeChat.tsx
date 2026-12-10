@@ -169,7 +169,7 @@ export const RealtimeChat = ({ conversation, userId, onMessageReceived, onRead }
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   if (isConnected && newMessage.trim()) {
-                    handleSendMessage(e as any);
+                    handleSendMessage(e);
                   }
                 }
               }}

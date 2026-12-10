@@ -64,5 +64,5 @@ async function shutdown(): Promise<void> {
   process.exit(0);
 }
 
-process.once("SIGTERM", shutdown);
-process.once("SIGINT", shutdown);
+process.once("SIGTERM", () => void shutdown());
+process.once("SIGINT", () => void shutdown());

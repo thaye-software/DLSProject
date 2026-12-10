@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { jwtVerify } from "jose";
 
@@ -25,7 +25,7 @@ export async function startStubUsers(): Promise<StubUsers> {
   let rejected = 0;
   const key = new TextEncoder().encode(INTERNAL_JWT_SECRET);
 
-  const server = createServer(async (request, response) => {
+  const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const userId = /^\/v1\/internal\/users\/([^/]+)$/.exec(request.url ?? "")?.[1];
     if (!userId) {
       response.writeHead(404).end();
@@ -51,7 +51,8 @@ export async function startStubUsers(): Promise<StubUsers> {
     const answer = answers.get(decodeURIComponent(userId)) ?? { status: 404, body: { type: "https://limitedwatches.dk/problems/not_found" } };
     response.writeHead(answer.status, { "content-type": "application/json" });
     response.end(answer.body === undefined ? "" : JSON.stringify(answer.body));
-  });
+  };
+  const server = createServer((request, response) => void handle(request, response));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 
   return {
