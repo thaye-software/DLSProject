@@ -18,7 +18,7 @@ export function signedInAs(identity: Identity): Gateway {
 // A Supabase account without a profile in Users yet, like a visitor who just confirmed their email.
 export async function newIdentity(): Promise<Identity> {
   const label = randomUUID();
-  // Resend's test inbox accepts every +label and reports the email as delivered, so no real person gets mail.
+  // Resend's test inbox domain belongs to no real person, so nobody gets mail at these addresses.
   const user = await supabaseSignsUp(`delivered+${label}@resend.dev`);
   return { ...user, username: `st${label.replaceAll("-", "").slice(0, 16)}` };
 }
