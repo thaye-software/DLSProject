@@ -21,7 +21,8 @@ export function renderOrderConfirmation(order: OrderConfirmation): Email {
   const confirmedAt = new Date(order.confirmed_at);
   const orderDate = orderDateFormat.format(confirmedAt);
   const productName = escapeHtml(item.product_name);
-  const productImage = item.thumbnail_url
+  // An email client cannot load a site path such as /carousel/1.jpg, so only a full URL becomes an image.
+  const productImage = item.thumbnail_url && /^https?:\/\//.test(item.thumbnail_url)
     ? `<img src="${escapeHtml(item.thumbnail_url)}" alt="${productName}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px; display: block;">`
     : "";
   const subtotal = escapeHtml(formatMoney(order.totals.subtotal));

@@ -12,6 +12,10 @@ const CATALOG_AUDIENCE = "catalog";
 const SERVICE_JWT_LIFETIME = "60s";
 const REQUEST_TIMEOUT_MS = 5000;
 
+// A full URL, or a path on the shop's own site such as /carousel/1.jpg (the local seed uses the frontend's
+// photos). A protocol-relative //host/... is not a site path and is refused.
+const thumbnailUrlSchema = z.union([z.url(), z.string().regex(/^\/(?!\/)/)]);
+
 const reservationSchema = z.object({
   order_id: z.uuid(),
   items: z
@@ -22,7 +26,7 @@ const reservationSchema = z.object({
         quantity: z.number().int().min(1),
         // Orders only handles DKK; any other currency is a contract violation.
         unit_price: z.object({ amount_minor: z.number().int().min(0), currency: z.literal("DKK") }),
-        thumbnail_url: z.url().nullable(),
+        thumbnail_url: thumbnailUrlSchema.nullable(),
       }),
     )
     .min(1),

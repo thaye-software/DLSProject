@@ -34,6 +34,7 @@ describe("orderConfirmedDataSchema", () => {
 
   it.each([
     { name: "thumbnail_url null (EP)", data: withItem({ thumbnail_url: null }) },
+    { name: "thumbnail_url a site path (EP)", data: withItem({ thumbnail_url: "/carousel/1.jpg" }) },
     { name: "quantity 1 (BV)", data: withItem({ quantity: 1 }) },
     { name: "amount 0 øre (BV)", data: withTotal({ amount_minor: 0, currency: "DKK" }) },
     { name: "unknown extra field (EP)", data: { ...orderConfirmedData(), gift_wrap: true } },
@@ -48,6 +49,7 @@ describe("orderConfirmedDataSchema", () => {
     { name: "no items, boundary 1 − 1 (BV)", data: orderConfirmedData({ items: [] }) },
     { name: "quantity 0, boundary 1 − 1 (BV)", data: withItem({ quantity: 0 }) },
     { name: "thumbnail_url not a URL (EP)", data: withItem({ thumbnail_url: "image.jpg" }) },
+    { name: "thumbnail_url protocol-relative (EP)", data: withItem({ thumbnail_url: "//evil.example/a.jpg" }) },
     { name: "amount in kroner as a float (EP)", data: withTotal({ amount_minor: 115300.5, currency: "DKK" }) },
     { name: "amount below 0, boundary 0 − 1 (BV)", data: withTotal({ amount_minor: -1, currency: "DKK" }) },
     { name: "currency not ISO 4217 (EP)", data: withTotal({ amount_minor: 100, currency: "kr" }) },

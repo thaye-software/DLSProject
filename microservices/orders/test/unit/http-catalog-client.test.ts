@@ -50,6 +50,13 @@ describe("HttpCatalogClient.reserve", () => {
     await expect(reserve(client)).resolves.toEqual({ kind: "reserved", lines: [submarinerLine] });
   });
 
+  it("accepts a thumbnail that is a path on the shop's own site", async () => {
+    const item = { ...reservationExample.items[0], thumbnail_url: "/carousel/1.jpg" };
+    const client = await catalogStub(201, { ...reservationExample, items: [item] });
+
+    await expect(reserve(client)).resolves.toEqual({ kind: "reserved", lines: [{ ...submarinerLine, thumbnailUrl: "/carousel/1.jpg" }] });
+  });
+
   it("posts a contract-valid ReservationRequest with Idempotency-Key = order id", async () => {
     const client = await catalogStub(201, reservationExample);
 
@@ -93,6 +100,8 @@ describe("HttpCatalogClient.reserve", () => {
     { name: "a reservation for another order", status: 201, body: { ...reservationExample, order_id: PRODUCT_ID } },
     { name: "a price in EUR", status: 201, body: { ...reservationExample, items: [{ ...reservationExample.items[0], unit_price: { amount_minor: 1, currency: "EUR" } }] } },
     { name: "no items", status: 201, body: { ...reservationExample, items: [] } },
+    { name: "a thumbnail that is neither a URL nor a site path", status: 201, body: { ...reservationExample, items: [{ ...reservationExample.items[0], thumbnail_url: "image.jpg" }] } },
+    { name: "a protocol-relative thumbnail", status: 201, body: { ...reservationExample, items: [{ ...reservationExample.items[0], thumbnail_url: "//evil.example/a.jpg" }] } },
   ])("throws on $name", async ({ status, body }) => {
     const client = await catalogStub(status, body);
 

@@ -59,6 +59,15 @@ describe("renderOrderConfirmation", () => {
     expect(html).toContain(`© ${year} Finite Watches. All rights reserved.`);
   });
 
+  it("leaves out the image when the thumbnail is a site path an email client cannot load", () => {
+    const item = { ...orderConfirmedData().items[0]!, thumbnail_url: "/carousel/1.jpg" };
+
+    const { html } = renderOrderConfirmation(order({ items: [item] }));
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain(">Rolex Submariner Date 126610LN</p>");
+  });
+
   it("leaves out the image when the product has no thumbnail", () => {
     const item = { ...orderConfirmedData().items[0]!, thumbnail_url: null };
 

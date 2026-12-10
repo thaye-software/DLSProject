@@ -6,6 +6,10 @@ const moneySchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
 });
 
+// A full URL, or a path on the shop's own site such as /carousel/1.jpg (the local seed uses the frontend's
+// photos). A protocol-relative //host/... is refused. The email shows only full URLs (see the template).
+const thumbnailUrlSchema = z.union([z.url(), z.string().regex(/^\/(?!\/)/)]);
+
 export const orderConfirmedDataSchema: z.ZodType<OrderConfirmation> = z.object({
   order_id: z.uuid(),
   customer_email: z.email(),
@@ -14,7 +18,7 @@ export const orderConfirmedDataSchema: z.ZodType<OrderConfirmation> = z.object({
       z.object({
         product_name: z.string(),
         quantity: z.number().int().min(1),
-        thumbnail_url: z.url().nullable(),
+        thumbnail_url: thumbnailUrlSchema.nullable(),
       }),
     )
     .min(1),
