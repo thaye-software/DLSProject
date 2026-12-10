@@ -46,7 +46,7 @@ A customer signs up once (`GET /users/username-available`, `POST /users`). Each 
 
 | Share | Journey |
 |---|---|
-| 40% | Browse and search: `GET /search` with filters, `GET /products/{id}` |
+| 40% | Browse and search: `POST /search/graphql` with filters, `GET /products/{id}` |
 | 15% | Ask about a watch: `POST /conversations`, send messages, read, mark read |
 | 12% | Check out: `POST /orders`, `POST /payments`, `GET /orders/{id}`, `POST /orders/{id}/cancel` |
 | 10% | Read the inbox, sometimes answer |

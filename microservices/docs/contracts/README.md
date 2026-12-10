@@ -5,7 +5,8 @@ The exact contracts between the Limited Watches microservices.
 | File | Standard | Covers |
 |---|---|---|
 | [`asyncapi.yaml`](asyncapi.yaml) | AsyncAPI 3.0 | Every RabbitMQ message: exchange, routing key, envelope, payload schema, example, producer and consumer queues |
-| [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 | Every synchronous HTTP call that crosses a service boundary: checkout endpoints, internal service-to-service calls, inbound webhooks |
+| [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 | Every synchronous HTTP call that crosses a service boundary: checkout endpoints, internal service-to-service calls, inbound webhooks. All except search |
+| [`search.graphql`](search.graphql) | GraphQL SDL | Search's public `search` query, served at `POST /search/graphql` |
 
 Both files validate against the official AsyncAPI 3.0 / OpenAPI 3.1 JSON Schemas, and every example in them validates against its own schema.
 To browse them: paste `asyncapi.yaml` into [AsyncAPI Studio](https://studio.asyncapi.com) and `openapi.yaml` into [Swagger Editor](https://editor.swagger.io), or use the AsyncAPI / OpenAPI extensions for VS Code.
@@ -153,7 +154,7 @@ Notif only sends the emails the monolith sends today: the order confirmation (fr
 | Role lookup | `GET /internal/users/{user_id}` | Users | Internal, called by the gateway before every protected request, service JWT (`iss` gateway) |
 | Product summary | `GET /products/{product_id}` | Catalog | Public, and internal for Messaging, Editorial and Auctions |
 | Contact form | `POST /contact` | Notif | Public, via gateway, no login (as in the monolith) |
-| Search products | `GET /search` | Search | Public, via gateway, no login |
+| Search products | `POST /search/graphql` (GraphQL, schema in [`search.graphql`](search.graphql)) | Search | Public, via gateway, no login |
 | Open conversation | `POST /conversations` | Messaging | Public, via gateway, user JWT (customer) |
 | List conversations | `GET /conversations` | Messaging | Public, via gateway, user JWT (own; admin: all) |
 | Message history | `GET /conversations/{id}/messages` | Messaging | Public, via gateway, user JWT (participant or admin) |

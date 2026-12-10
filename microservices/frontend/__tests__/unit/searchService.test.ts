@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { GatewayError, gatewayFetch } from "@/lib/gateway";
-import { filtersFromParams, searchErrorMessage, toSearchQuery, watchHref } from "@/services/searchService";
+import { filtersFromParams, searchErrorMessage, searchProducts, toSearchQuery, watchHref } from "@/services/searchService";
 import { getProduct } from "@/services/productService";
 
 jest.mock("server-only", () => ({}));
@@ -14,17 +14,43 @@ jest.mock("@/lib/gateway", () => {
 });
 
 describe("toSearchQuery", () => {
-  it("converts DKK to minor units and renames page_size", () => {
+  it("converts DKK to minor units for the GraphQL variables", () => {
     expect(toSearchQuery({ q: "sub", minPriceDkk: 1000, maxPriceDkk: 5000, pageSize: 24 })).toEqual({
       q: "sub",
-      min_price: 100000,
-      max_price: 500000,
-      page_size: 24,
+      minPrice: 100000,
+      maxPrice: 500000,
+      pageSize: 24,
     });
   });
   it("leaves unset filters undefined", () => {
     const q = toSearchQuery({});
     expect(Object.values(q).every((v) => v === undefined)).toBe(true);
+  });
+});
+
+describe("searchProducts", () => {
+  const fetchMock = gatewayFetch as jest.Mock;
+  const results = { items: [], page: 2, page_size: 20, total: 0 };
+
+  it("posts the query to /search/graphql and returns data.search", async () => {
+    fetchMock.mockResolvedValue({ data: { search: results } });
+    await expect(searchProducts({ q: "sub", page: 2 })).resolves.toEqual(results);
+    expect(fetchMock).toHaveBeenCalledWith("/search/graphql", {
+      method: "POST",
+      body: { query: expect.stringContaining("search("), variables: expect.objectContaining({ q: "sub", page: 2 }) },
+      auth: false,
+    });
+  });
+  it("throws a 422 GatewayError for a validation_error", async () => {
+    fetchMock.mockResolvedValue({ data: null, errors: [{ message: "minPrice: too big", extensions: { code: "validation_error" } }] });
+    await expect(searchProducts({})).rejects.toMatchObject({
+      status: 422,
+      problem: { type: "https://limitedwatches.dk/problems/validation_error", detail: "minPrice: too big" },
+    });
+  });
+  it("throws a 500 GatewayError for any other error", async () => {
+    fetchMock.mockResolvedValue({ data: null, errors: [{ message: "The request could not be completed.", extensions: { code: "internal_error" } }] });
+    await expect(searchProducts({})).rejects.toMatchObject({ status: 500 });
   });
 });
 
