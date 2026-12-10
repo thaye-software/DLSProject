@@ -1,0 +1,106 @@
+# Seeds a new local cluster: the sample watches into Catalog (catalog.sql) and the test admin's profile
+# into Users (users.sql). Each container waits until its service has created its tables, then runs its
+# script once. Both scripts are safe to run again.
+#
+# The Job removes itself 5 minutes after it finishes, so the next `kubectl apply -k kubernetes`
+# creates it again and reapplies the seed, which also picks up edits to the SQL.
+# Logs: kubectl logs job/seed -c catalog   (or -c users)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    app: seed
+spec:
+  backoffLimit: 6
+  # Give up if the services have not created their tables within 30 minutes (a first image pull is slow).
+  activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: seed
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: catalog
+          # The same image as catalog-db and users-db, so nothing new is downloaded.
+          image: postgres:17-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until [ "$(psql -tAc "select to_regclass('public.products') is not null and to_regclass('public.outbox') is not null" 2>/dev/null)" = "t" ]; do
+                echo "Waiting for Catalog's tables"; sleep 5
+              done
+              exec psql -v ON_ERROR_STOP=1 -f /seed/catalog.sql
+          env:
+            - name: PGHOST
+              value: catalog-db
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-secret
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-secret
+                  key: POSTGRES_PASSWORD
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-secret
+                  key: POSTGRES_DB
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+        - name: users
+          image: postgres:17-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until [ "$(psql -tAc "select to_regclass('public.users') is not null" 2>/dev/null)" = "t" ]; do
+                echo "Waiting for Users' tables"; sleep 5
+              done
+              exec psql -v ON_ERROR_STOP=1 -f /seed/users.sql
+          env:
+            - name: PGHOST
+              value: users-db
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: users-secret
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: users-secret
+                  key: POSTGRES_PASSWORD
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: users-secret
+                  key: POSTGRES_DB
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: seed
+          configMap:
+            name: seed

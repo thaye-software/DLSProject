@@ -28,10 +28,14 @@ spec:
                 secretKeyRef:
                   name: gateway-secret
                   key: SUPABASE_URL
+            # The dev Supabase project still signs logins with its legacy HS256 secret, so the gateway needs it.
+            # It is a real secret and the repository is public, so it lives in its own Secret that you create
+            # once and that is not part of this kustomization: kubectl delete -k kubernetes leaves it in place.
+            # See "Supabase JWT secret" in kubernetes/setupguide.md. Without it, every login is refused (401).
             - name: SUPABASE_JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: gateway-secret
+                  name: gateway-supabase-jwt
                   key: SUPABASE_JWT_SECRET
                   optional: true
             - name: ORDERS_URL

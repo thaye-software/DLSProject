@@ -4,7 +4,7 @@ Docker Desktop's single-node cluster. By default every app runs in fake mode, so
 
 ## Start
 
-Open Docker Desktop and wait until Kubernetes is green, then:
+Open Docker Desktop and wait until Kubernetes is green. The first time only, give the gateway the dev Supabase project's JWT secret ([Supabase JWT secret](#supabase-jwt-secret)). Then:
 
 ```powershell
 kubectl apply -k kubernetes
@@ -51,6 +51,17 @@ The frontend image has its `NEXT_PUBLIC_*` values baked in when CI builds it. Th
 
 Without a token, `curl.exe -i http://localhost:30080/orders` returns 401.
 
+### Supabase JWT secret
+
+The dev Supabase project still signs its login tokens with the legacy HS256 secret (its `/auth/v1/.well-known/jwks.json` lists no keys), so the gateway needs that secret to accept a login. Without it every protected route answers 401 and the frontend logs "Could not check the profile after login". The value is `SUPABASE_JWT_SECRET` from the team's secrets (the same as in `kubernetes-real-providers/providers.env`). The repository is public and the secret can mint tokens Supabase accepts, so it never goes into git. Create it once in the cluster:
+
+```powershell
+kubectl create secret generic gateway-supabase-jwt --from-literal=SUPABASE_JWT_SECRET='<the secret>'
+kubectl rollout restart deployment/gateway
+```
+
+It is not part of `kubectl apply -k kubernetes`, so `kubectl delete -k kubernetes` leaves it in place and a recreated cluster uses it again. Only resetting Docker Desktop's Kubernetes removes it. To change it, run `kubectl delete secret gateway-supabase-jwt` and create it again.
+
 The role lives in Users. To make a user admin, run this. The gateway picks it up within 30 seconds:
 
 ```powershell
@@ -65,18 +76,18 @@ A confirmed account in the dev Supabase project (the one in `kubernetes/gateway/
 |---|---|---|
 | `testadmin@example.com` | `Abcd1234_` | `testadmin` |
 
-Supabase only knows the login. The profile and the admin role live in your cluster's users-db, so on a new cluster (or after `kubectl delete -k kubernetes`):
+Supabase only knows the login. The profile and the admin role live in your cluster's users-db. The seed Job (below) creates that profile as an admin under the account's Supabase user id, so on a new cluster you can log in as admin straight away.
 
-1. Log in at http://localhost:30100/login. The first login creates the profile as a customer.
-2. Make it admin:
+The repository is public, so anyone can log in with this account. It has no rights in Supabase itself, and it is admin only in local clusters. Don't give it real data.
 
-   ```powershell
-   kubectl exec deploy/users-db -- psql -U users -d users -c "update users set role = 'admin' where email = 'testadmin@example.com';"
-   ```
+### Seed data
 
-3. Wait up to 30 seconds (the gateway caches the role), then reload.
+`kubectl apply -k kubernetes` also starts the `seed` Job ([seed/job.yaml](seed/job.yaml)). It waits until Catalog and Users have created their tables, then runs:
 
-The repository is public, so anyone can log in with this account. It has no rights in Supabase itself, and it is admin only in clusters where someone ran step 2. Don't give it real data.
+- [seed/catalog.sql](seed/catalog.sql): 14 sample watches with the frontend's carousel photos (`/carousel/*.jpg`, `/carousel2/*.jpg`). Catalog has no product admin yet, so the script writes Catalog's `products` table and a `product_created` CloudEvent per watch to Catalog's outbox. Catalog's outbox relay publishes them to `catalog.events`, and Search indexes them, as it will once Catalog creates products itself.
+- [seed/users.sql](seed/users.sql): the test admin's profile, role admin.
+
+Both are safe to run again. An existing watch keeps its stock and availability; if its seeded fields (name, price, photo) changed in the script, it gets a new version and a `product_updated`. The Job removes itself 5 minutes after it finishes, so the next `kubectl apply -k kubernetes` runs it again. Check it with `kubectl logs job/seed -c catalog` (or `-c users`). Catalog's own sample watch, the Rolex `8d1d4c2a-…`, is not announced to Search and has no photo; the load test and Orders' fixtures use it by id.
 
 ## What runs
 

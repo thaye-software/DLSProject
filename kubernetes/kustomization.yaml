@@ -4,6 +4,7 @@
 # database and RabbitMQ, and Kubernetes restarts a pod until the services it calls answer.
 # A new manifest file must be added here too.
 # The k6 load test is not part of this: it is a Job you start yourself, see kubernetes/loadtest.
+# A seed Job adds sample watches (Catalog, then Search) and the test admin's profile (Users); see seed/.
 # Autoscaling is included: each app has an hpa.yaml, and metrics-server feeds them. See kubernetes/autoscalingguide.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -76,6 +77,9 @@ resources:
   - frontend/deployment.yaml
   - frontend/hpa.yaml
   - frontend/service.yaml
+  # seed (sample watches and the test admin, see seed/job.yaml)
+  - seed/job.yaml
+  - seed/networkpolicy.yaml
   # metrics-server (CPU and memory per pod, for the HPAs)
   - metrics-server
   # monitoring
@@ -100,3 +104,14 @@ resources:
   - monitoring/promtail/configmap.yaml
   - monitoring/promtail/daemonset.yaml
   - monitoring/promtail/serviceaccount.yaml
+configMapGenerator:
+  # The seed Job's SQL scripts.
+  - name: seed
+    files:
+      - seed/catalog.sql
+      - seed/users.sql
+    options:
+      # A fixed name keeps the Job's spec the same between applies (a Job's spec cannot change).
+      disableNameSuffixHash: true
+      labels:
+        app: seed

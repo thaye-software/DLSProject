@@ -1,0 +1,43 @@
+# The databases' own policies only let their service in. These add the seed Job, for catalog-db and users-db.
+# Policies add up, so the services keep their access. Enforced only where the network plugin supports it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: catalog-db-seed
+  labels:
+    app: catalog-db
+spec:
+  podSelector:
+    matchLabels:
+      app: catalog-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: seed
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: users-db-seed
+  labels:
+    app: users-db
+spec:
+  podSelector:
+    matchLabels:
+      app: users-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: seed
+      ports:
+        - protocol: TCP
+          port: 5432

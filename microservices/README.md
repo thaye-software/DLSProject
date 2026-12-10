@@ -63,12 +63,20 @@ Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on
 - Step-by-step walkthrough with expected output: [`kubernetes/setupguide.md`](../kubernetes/setupguide.md).
 - Autoscaling: every app Deployment has an HPA on CPU and memory, applied with the rest. Numbers and tuning: [`kubernetes/autoscalingguide.md`](../kubernetes/autoscalingguide.md).
 
+Once per machine, give the gateway the dev Supabase project's JWT secret (`SUPABASE_JWT_SECRET` from the team's secrets). The project still signs logins with it, so without it every login gets a 401. It is a real secret and never goes into git, so it lives in its own Secret outside the kustomization, and `kubectl delete -k kubernetes` leaves it in place ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#supabase-jwt-secret)):
+
+```bash
+kubectl create secret generic gateway-supabase-jwt --from-literal=SUPABASE_JWT_SECRET='<the secret>'
+```
+
 Deploy everything, monitoring included, from the repo root:
 
 ```bash
 kubectl apply -k kubernetes
 kubectl get pods -A
 ```
+
+A seed Job adds 14 sample watches with photos and the test admin's profile (`testadmin@example.com`, already admin), so a new cluster has something to browse and an admin to log in with ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#seed-data)).
 
 [`kubernetes/kustomization.yaml`](../kubernetes/kustomization.yaml) lists every manifest; add new files there. The order does not matter: each app pod waits for its database and RabbitMQ, and pods restart until the services they call answer. The first start takes several minutes while images download.
 
