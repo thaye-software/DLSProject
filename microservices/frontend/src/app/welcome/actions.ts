@@ -4,17 +4,13 @@ import { redirect } from "next/navigation";
 import { UsernameSchema } from "@/app/signup/validation";
 import { createProfile } from "@/lib/profile";
 import { problemMessage } from "@/lib/problemMessage";
+import { safePath } from "@/lib/safeRedirect";
 
 export type WelcomeFormState = {
   fieldErrors?: { username?: string };
   formError?: string;
   values?: { username?: string };
 };
-
-function localPath(value: FormDataEntryValue | null): string {
-  const path = value?.toString() ?? "";
-  return path.startsWith("/") && !path.startsWith("//") ? path : "/";
-}
 
 export async function chooseUsername(_: WelcomeFormState, formData: FormData): Promise<WelcomeFormState> {
   const username = formData.get("username")?.toString() ?? "";
@@ -31,5 +27,5 @@ export async function chooseUsername(_: WelcomeFormState, formData: FormData): P
   }
   if (!result.ok) return { fieldErrors: { username: "That username is taken" }, values };
 
-  redirect(localPath(formData.get("redirect")));
+  redirect(safePath(formData.get("redirect")));
 }

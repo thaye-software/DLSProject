@@ -11,13 +11,15 @@ import Logo from "@/components/Home/Logo";
 import BackButton from "@/components/Miscellaneous/BackButton";
 import { LoginForm } from "@/components/Login";
 import { Spinner } from "@/components/ui/spinner";
+import { loginErrorMessage } from "./errors";
 
 const images = ["/login_cover.jpg", "/login_cover_1.jpg", "/login_cover_2.jpg"];
 
 function LoginContent() {
   const searchParams = useSearchParams();
   const redirectUrl: string | null = searchParams.get("redirect");
-  
+  const oauthError = loginErrorMessage(searchParams.get("error"));
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2 bg-background text-foreground">
       <div className="flex flex-col gap-4 p-6 md:p-10">
@@ -34,7 +36,7 @@ function LoginContent() {
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xl mb-12 sm:mb-16 md:mb-20 lg:mb-32 xl:mb-40">
             <div className="max-w-xs mx-auto">
-              <LoginForm redirectUrl={redirectUrl || ""} />
+              <LoginForm redirectUrl={redirectUrl || ""} oauthError={oauthError} />
             </div>
           </div>
         </div>

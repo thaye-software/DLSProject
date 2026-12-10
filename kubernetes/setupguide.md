@@ -146,6 +146,8 @@ Sign up at http://localhost:30100/signup and confirm the email. On the first log
 kubectl exec deploy/users-db -- psql -U users -d users -c "select username, email, role from users;"
 ```
 
+Or use **Continue with Google** on http://localhost:30100/login. A first-time Google user picks a username on `/welcome`, which creates the profile. This needs the one-time Google and Supabase setup in [`microservices/README.md`](../microservices/README.md#sign-in-with-google-one-time-per-supabase-project). Two points matter for the cluster: `http://localhost:30100/**` must be in Supabase's redirect URLs, and while the Google app is in "Testing" mode only the test users listed there can sign in.
+
 ## NetworkPolicies
 
 Each database and the search cache accepts only its own service's pods. That holds only when the network plugin enforces NetworkPolicies, and Docker Desktop's may not. To test it:

@@ -89,6 +89,25 @@ describe("gateway app", () => {
     expect(seen["x-user-role"]).toBe("customer");
   });
 
+  it("forwards the identity of a user who signed in with Google", async () => {
+    const google = { app_metadata: { provider: "google", providers: ["google"] }, amr: [{ method: "oauth", timestamp: 1765000000 }] };
+    const res = await fetch(`${base}/v1/orders`, { headers: await bearer(google) });
+    expect(res.status).toBe(200);
+    const seen = upstream.lastRequest()!.headers;
+    expect(seen["x-user-id"]).toBe(USER_ID);
+    expect(seen["x-user-email"]).toBe("a@b.dk");
+    expect(seen["x-user-role"]).toBe("customer");
+  });
+
+  it("rejects a Google sign-in token without an email with 401 unauthorized", async () => {
+    const before = upstream.lastRequest();
+    const noEmail = await keys.sign({ sub: USER_ID, app_metadata: { provider: "google", providers: ["google"] } });
+    const res = await fetch(`${base}/v1/orders`, { headers: { authorization: `Bearer ${noEmail}` } });
+    expect(res.status).toBe(401);
+    expect(await problemType(res)).toMatch(/\/unauthorized$/);
+    expect(upstream.lastRequest()).toBe(before);
+  });
+
   it("takes the admin role from Users", async () => {
     await fetch(`${base}/v1/orders`, { headers: await bearer({ sub: ADMIN_ID }) });
     expect(upstream.lastRequest()!.headers["x-user-role"]).toBe("admin");

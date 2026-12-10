@@ -55,6 +55,19 @@ Windows only: `scripts/start-stack.ps1` starts Docker Desktop, creates the missi
 
 To skip a service and its database, set its `START_*` to `false` in `.env` (`START_CATALOG`, `START_ORDERS`, `START_PAYMENT`, `START_NOTIF`, `START_SEARCH`, `START_MESSAGING`, `START_USERS`, `START_GATEWAY`). Keep `COMPOSE_PROFILES=true`, or only RabbitMQ starts.
 
+## Sign in with Google (one-time, per Supabase project)
+
+"Continue with Google" on `/login` and `/signup` is brokered by Supabase Auth (how it works: [`frontend/README.md`](frontend/README.md#sign-in)). No code or `.env` change is needed. The project only has to be set up once, by hand, for the dev Supabase project `jnthehekxywelxnpuplb` that Compose, CI and Kubernetes share:
+
+- [ ] **Google Cloud Console → APIs & Services → OAuth consent screen:**
+  - [ ] scopes `openid`, `email`, `profile`;
+  - [ ] in "Testing" mode only listed test users can sign in, so add every team member and the examiner, or publish the app.
+- [ ] **Credentials → Create credentials → OAuth client ID**, type "Web application", Authorized redirect URI `https://jnthehekxywelxnpuplb.supabase.co/auth/v1/callback`.
+- [ ] **Supabase → Auth → [Providers](https://supabase.com/dashboard/project/jnthehekxywelxnpuplb/auth/providers) → Google:** enable it and paste the client ID and client secret.
+- [ ] **Supabase → Auth → [URL Configuration](https://supabase.com/dashboard/project/jnthehekxywelxnpuplb/auth/url-configuration) → Redirect URLs:** add `http://localhost:3100/**`, `http://127.0.0.1:3100/**` and `http://localhost:30100/**`. Supabase only sends users back to listed URLs; any other address falls back to the Site URL.
+
+The client secret lives only in the Supabase dashboard (and, if the local Supabase CLI is ever used, in the env var `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`). Never put it in git, a `.env.example` file or `kubernetes/**/secret.yaml`.
+
 ## Kubernetes (Docker Desktop, single node)
 
 Pulls `ghcr.io/thaye-software/dlsproject-<folder>:latest`, which CI publishes on every push to `dev` or `main`. Nothing is built locally. All services run in fake mode, so no `.env` files or external accounts are needed. `kubectl apply -k kubernetes-real-providers` switches payment to Stripe, users and messaging to Supabase (notif keeps the fake mailer), and gives the gateway Supabase's legacy JWT secret ([`kubernetes/setupguide.md`](../kubernetes/setupguide.md#real-stripe-and-supabase)).

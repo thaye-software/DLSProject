@@ -12,13 +12,17 @@ import { Spinner } from "../ui/spinner";
 import { login, type LoginFormState } from "@/app/login/actions";
 import { useActionState } from "react";
 import { useSupabaseAuthContext } from "@/context/SupabaseAuthContext";
+import { GoogleButton, OrDivider } from "./GoogleButton";
 
 export function LoginForm({
   redirectUrl,
+  oauthError,
   className,
   ...props
 }: React.ComponentProps<"form"> & {
   redirectUrl?: string;
+  // Message for `/login?error=`, from loginErrorMessage. Hidden once the password form has answered.
+  oauthError?: string;
 }) {
   const initialState: LoginFormState = {};
   const [state, formAction] = useActionState(login, initialState);
@@ -45,11 +49,14 @@ export function LoginForm({
     }
   }, [state?.success, state?.formError, state.fieldErrors, state?.values?.redirectUrl, refreshUser]);
 
+  const showOauthError = oauthError && !state.formError && !state.fieldErrors && !state.success;
+
   return (
+    <div className={cn("flex flex-col gap-6", className)}>
     <form
       action={formAction}
       onSubmit={() => setLoading(true)}
-      className={cn("flex flex-col gap-6", className)}
+      className="flex flex-col gap-6"
       {...props}
     >
       <FieldGroup>
@@ -59,7 +66,11 @@ export function LoginForm({
             Enter your email below to login to your account
           </p>
         </div>
-        
+
+        {showOauthError && (
+          <p role="alert" className="text-sm text-destructive text-center">{oauthError}</p>
+        )}
+
         {redirectUrl && (
           <input type="hidden" name="redirectUrl" value={redirectUrl} />
         )}
@@ -114,13 +125,16 @@ export function LoginForm({
             {loading ? <>Loading... <Spinner /></> : "Login"}
           </Button>
         </Field>
-        <p className="text-center text-sm">
-          Don&apos;t have an account?{" "}
-          <a href="/signup" className="underline underline-offset-4">
-            Sign up
-          </a>
-        </p>
       </FieldGroup>
     </form>
+    <OrDivider />
+    <GoogleButton redirect={redirectUrl || "/"} />
+    <p className="text-center text-sm">
+      Don&apos;t have an account?{" "}
+      <a href="/signup" className="underline underline-offset-4">
+        Sign up
+      </a>
+    </p>
+    </div>
   );
 }

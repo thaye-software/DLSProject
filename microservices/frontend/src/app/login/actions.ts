@@ -1,16 +1,14 @@
 "use server";
 
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
 import { LoginSchema } from "./validation";
 
-import { ensureProfile } from "@/lib/profile";
+import { landingAfterSignIn } from "@/lib/afterSignIn";
+import { safePath } from "@/lib/safeRedirect";
 import { createClient } from "@/lib/supabase/server";
 import { baseUrl } from "@/lib/utils/client/utils";
-
-
-
-
-
-
 export type LoginFormState = {
   fieldErrors?: Partial<Record<"email" | "password", string>>;
   formError?: string;
@@ -76,9 +74,33 @@ export async function login(
     values: {
       email,
       password,
-      redirectUrl: await afterLogin(redirectUrl || "/"),
+      redirectUrl: await landingAfterSignIn(safePath(redirectUrl)),
     },
   };
+}
+
+// "Continue with Google": Supabase is the OAuth client (PKCE). The server client stores the code verifier in a
+// cookie, and Supabase sends the browser back to /auth/confirm on the same origin, where that cookie is read.
+// The origin comes from the browser's Origin header (Next.js already rejects actions whose Origin and Host differ),
+// so the callback lands on the host the user is on; Supabase's redirect allow-list is the final check.
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  const next = safePath(formData.get("redirect"));
+  const origin = (await headers()).get("origin") ?? baseUrl;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+
+  if (error || !data?.url) {
+    if (error) console.error("Could not start Google sign-in", error);
+    redirect(`/login?error=oauth_unavailable&redirect=${encodeURIComponent(next)}`);
+  }
+  redirect(data.url);
 }
 
 //---------------------------- helper functions ----------------------------
@@ -93,14 +115,4 @@ async function resendEmailConfirmation(recipientEmail: string, supabase: any): P
   });
   
   if(error) throw error;
-}
-
-async function afterLogin(target: string): Promise<string> {
-  try {
-    const status = await ensureProfile();
-    if (status.kind === "needs_username") return `/welcome?redirect=${encodeURIComponent(target)}`;
-  } catch (e) {
-    console.error("Could not check the profile after login", e);
-  }
-  return target;
 }

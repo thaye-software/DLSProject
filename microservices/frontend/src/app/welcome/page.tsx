@@ -1,13 +1,15 @@
 import { redirect } from "next/navigation";
 import { UsernameForm } from "@/components/Signup/UsernameForm";
 import { ensureProfile } from "@/lib/profile";
+import { safePath } from "@/lib/safeRedirect";
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ redirect?: string }> }) {
-  const requested = (await searchParams).redirect ?? "/";
-  const redirectTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+  const redirectTo = safePath((await searchParams).redirect);
 
   const status = await ensureProfile();
-  if (status.kind === "signed_out") redirect(`/login?redirect=${encodeURIComponent(`/welcome?redirect=${redirectTo}`)}`);
+  if (status.kind === "signed_out") {
+    redirect(`/login?redirect=${encodeURIComponent(`/welcome?redirect=${encodeURIComponent(redirectTo)}`)}`);
+  }
   if (status.kind === "ready") redirect(redirectTo);
 
   return (

@@ -98,4 +98,32 @@ describe("createTokenVerifier", () => {
   it("rejects missing email", async () => {
     await expect(verifier()(await keys.sign({ sub: USER_ID }))).rejects.toBeInstanceOf(InvalidTokenError);
   });
+
+  describe("Sign in with Google (Supabase brokers the OAuth flow)", () => {
+    const googleClaims = (extra: Record<string, unknown> = {}) =>
+      claims({
+        app_metadata: { provider: "google", providers: ["google"] },
+        user_metadata: { email_verified: true, full_name: "Mette H", avatar_url: "https://lh3.googleusercontent.com/a/x" },
+        amr: [{ method: "oauth", timestamp: 1765000000 }],
+        ...extra,
+      });
+
+    it("accepts a Supabase token from a Google sign-in, with the same identity as a password login", async () => {
+      await expect(verifier()(await keys.sign(googleClaims()))).resolves.toEqual({ userId: USER_ID, email: "a@b.dk" });
+    });
+
+    it("rejects a Google sign-in token without an email", async () => {
+      const { email: _email, ...noEmail } = googleClaims();
+      await expect(verifier()(await keys.sign(noEmail))).rejects.toBeInstanceOf(InvalidTokenError);
+    });
+
+    // Only Supabase is trusted: a Google ID token sent straight to the gateway is refused.
+    it("rejects a Google ID token presented directly", async () => {
+      const googleIdToken = await keys.sign(
+        { sub: "109876543210987654321", email: "a@b.dk", email_verified: true },
+        { issuer: "https://accounts.google.com", audience: "1234-abc.apps.googleusercontent.com" },
+      );
+      await expect(verifier()(googleIdToken)).rejects.toBeInstanceOf(InvalidTokenError);
+    });
+  });
 });

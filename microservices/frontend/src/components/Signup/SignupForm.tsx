@@ -7,6 +7,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { signup, type SignupFormState } from "@/app/signup/actions";
+import { GoogleButton, OrDivider } from "@/components/Login/GoogleButton";
 
 const FIELDS = [
   { name: "username", label: "Username", type: "text", placeholder: "mette_h" },
@@ -34,7 +35,8 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"form">
   }
 
   return (
-    <form action={formAction} className={cn("flex flex-col gap-6", className)} {...props}>
+    <div className={cn("flex flex-col gap-6", className)}>
+    <form action={formAction} className="flex flex-col gap-6" {...props}>
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-2xl font-bold">Create an account</h1>
@@ -69,13 +71,17 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"form">
             )}
           </Button>
         </Field>
-        <p className="text-center text-sm">
-          Already have an account?{" "}
-          <a href="/login" className="underline underline-offset-4">
-            Log in
-          </a>
-        </p>
       </FieldGroup>
     </form>
+    {/* Supabase creates the account on the first Google sign-in; the username is chosen on /welcome. */}
+    <OrDivider />
+    <GoogleButton redirect="/" />
+    <p className="text-center text-sm">
+      Already have an account?{" "}
+      <a href="/login" className="underline underline-offset-4">
+        Log in
+      </a>
+    </p>
+    </div>
   );
 }

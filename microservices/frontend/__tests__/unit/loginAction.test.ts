@@ -37,6 +37,15 @@ describe("login", () => {
     expect(state).toMatchObject({ success: true, values: { redirectUrl: expected } });
   });
 
+  // Security: open redirect after a password login.
+  it.each(["https://evil.com", "//evil.com", "/\\evil.com"])("does not send the user on to %s", async (target) => {
+    (ensureProfile as jest.Mock).mockResolvedValue({ kind: "ready" });
+
+    const state = await login({}, form({ ...credentials, redirectUrl: target }));
+
+    expect(state).toMatchObject({ success: true, values: { redirectUrl: "/" } });
+  });
+
   it("still logs in when the profile cannot be checked", async () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     (ensureProfile as jest.Mock).mockRejectedValue(new Error("Users down"));

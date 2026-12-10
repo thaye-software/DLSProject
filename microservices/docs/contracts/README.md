@@ -176,6 +176,35 @@ How identity and auth work across the gateway:
   - **No profile yet:** a user who signed up with Supabase but has no profile (404) may only call `POST /v1/users`, and is forwarded as `customer`. Anything else on a route with a required login gets `403 profile_required`; on a route with an optional login the request goes on without user headers. The frontend creates the profile on the first login after signup.
   - **On success** the gateway forwards `X-User-Id`, `X-User-Email` (the token's email) and `X-User-Role` (from Users).
 
+- **Sign in with Google (OAuth 2.0 / OpenID Connect):** Supabase Auth is the OAuth client with Google. It runs the authorization-code flow (PKCE between the frontend and Supabase), checks Google's ID token, links the Google identity to an existing account with the same verified email, and issues its usual Supabase JWT. That token has the same shape as after a password login, plus `app_metadata.provider: "google"` and `amr: [{ method: "oauth" }]`, so the gateway checks it in exactly the same way and never sees a Google token. A Google ID token sent straight to the gateway fails the `iss`/`aud` check (`401 unauthorized`). A first-time Google user has no profile and picks a username on `/welcome`, which calls `POST /v1/users`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant F as Frontend (Next.js)
+    participant S as Supabase Auth
+    participant G as Google
+    participant GW as Gateway
+    B->>F: POST server action signInWithGoogle(redirect)
+    F->>S: signInWithOAuth(google, redirectTo=<origin>/auth/confirm?next=…), PKCE challenge
+    F-->>B: Set-Cookie code verifier, 303 to Supabase /authorize
+    B->>S: GET /auth/v1/authorize
+    S-->>B: 302 to Google (scopes openid email profile)
+    B->>G: sign in, consent
+    G-->>B: 302 to Supabase /auth/v1/callback?code=…
+    B->>S: GET /auth/v1/callback
+    S->>G: exchange code, verify Google ID token
+    S-->>B: 302 to /auth/confirm?code=…&next=…
+    B->>F: GET /auth/confirm (sends code verifier cookie)
+    F->>S: exchangeCodeForSession(code, verifier)
+    S-->>F: Supabase session (JWT: sub, email, provider google)
+    F->>GW: GET /v1/users/me, Bearer Supabase JWT
+    GW-->>F: 200 profile, or 403 profile_required
+    F-->>B: redirect to next, or /welcome?redirect=next
+    Note over GW: The gateway verifies only Supabase-issued JWTs (JWKS, iss, aud, exp).
+```
+
 - **Service → service:** calls go to `/v1/internal/*` paths with a service JWT. The gateway does not route `/v1/internal/*`.
 
 - **Service JWT:** there is no token issuer, so the caller signs its own token and sends it as `Authorization: Bearer <jwt>`. HS256 with a secret shared by the two services (env var `INTERNAL_JWT_SECRET`), claims `iss` = calling service (`payment`), `aud` = called service (`orders`), `iat`, and `exp` at most 60 s later. The called service checks the signature, `aud`, `exp`, and that `iss` is a caller it expects, and answers `401` problem+json otherwise. First use: Payment → Orders `GET /v1/internal/orders/{order_id}/payment-details`.
